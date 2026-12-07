@@ -32,6 +32,6 @@ Migration `202612070001`، `admin_users` و `app_settings` را می‌سازد.
 
 ## آزمون‌های دیتابیس
 
-`supabase/tests/phase0_rls.test.sql`, `domain_rls.test.sql`, `domain_constraints.test.sql` تست‌های pgTAP برای RLS، اجازه نقش‌ها، یکتایی مصاحبه، FK مرکب و ثبت یک قابلیت هم به‌عنوان استفاده و هم نیاز آینده‌اند. اجرای محلی نیازمند Supabase CLI/Docker است و هنوز در این محیط اجرا نشده است.
+`supabase/tests/phase0_rls.test.sql`, `domain_rls.test.sql`, `domain_constraints.test.sql` و `domain_rpc.test.sql` آزمون‌های pgTAP برای RLS، مجوز نقش‌ها، قیود، ذخیره مصاحبه، تعارض نسخه و Restore کامل‌اند. اجرای واقعی محلی با `tests/db/run_local_postgres.ps1` روی PostgreSQL 18 انجام می‌شود؛ اگر pgTAP نصب نباشد از assertion shim موقت استفاده می‌کند و `auth.users`/`auth.uid()` را شبیه‌سازی می‌کند. این آزمون، جایگزین اتصال به Supabase واقعی نیست.
 
 Migrationها در `supabase/migrations/` نگهداری می‌شوند. تست SQL RLS در `supabase/tests/` قرار می‌گیرد.

@@ -13,14 +13,14 @@
 |---|---:|---:|---|
 | Phase 0 — آزمون عملی استقرار | 8٪ | 75٪ | نمونه React/FastAPI، API، فایل آزمایشی، تنظیم محیطی و SPA محلی آزموده شدند؛ Supabase زنده و Deploy واقعی اجرا نشده‌اند. |
 | Phase 1 — Foundation | 12٪ | 75٪ | اسکلت نهایی، Design System، Auth مدیریتی، تنظیمات، Migration و CI تعریف شده‌اند؛ ورود واقعی و اجرای CI در GitHub تأیید نشده است. |
-| Phase 2 — Database & Master Data | 14٪ | 68٪ | ERD، Migration، Seed کامل سرویس‌ها/نمونه اشتراک و قید تک‌مدیر، CRUD و سیاست‌های RLS آماده‌اند؛ Migration و pgTAP روی PostgreSQL/Supabase زنده اجرا نشده‌اند. |
-| Phase 3 — Wizard & Employee Management | 22٪ | 80٪ | فرم مرحله‌ای، ذخیره نسخه‌دار، صف محلی، کنترل تعارض، CRUD، حذف مصاحبه با حفظ کارمند و ایجاد دوباره مصاحبه پیاده شده‌اند؛ آزمون یکپارچه با Supabase و بازبینی دیداری مرورگر انجام نشده است. |
+| Phase 2 — Database & Master Data | 14٪ | 78٪ | Migration و Seed روی PostgreSQL محلی اجرا و 32 assertion SQL شامل نقش‌ها، RLS و قیود پاس شدند؛ Supabase Auth و اجرای میزبانی‌شده هنوز تأیید نشده است. |
+| Phase 3 — Wizard & Employee Management | 22٪ | 83٪ | Wizard و CRUD آماده‌اند؛ RPC ذخیره، به‌روزرسانی کارمند، پاسخ پرداخت‌کننده، نیاز مستقل، تعارض نسخه و حذف/ایجاد مجدد آزمون شده‌اند؛ Supabase زنده و بازبینی دیداری باقی است. |
 | Phase 4 — Dashboard & Analytics | 14٪ | 80٪ | KPIها، نمودارها، فیلترها و منطق خرید/ارتقا/تأمین پیاده‌سازی و منطق تحلیلی Unit Test شده است؛ داده زنده در دسترس نیست. |
-| Phase 5 — Excel & JSON Backup | 10٪ | 75٪ | هشت Sheet، خروجی فیلترشده، محافظت Formula Injection، Backup نسخه‌دار، اعتبارسنجی و RPC بازیابی پیاده شده‌اند؛ بازیابی واقعی روی DB اجرا نشده است. |
-| Phase 6 — Quality Assurance & Security | 12٪ | 46٪ | Lint، Type Check، Build، 33 تست Backend/API و بررسی ایستای SQL اجرا شده‌اند؛ RLS/pgTAP زنده، E2E، بررسی دیداری Responsive و تست بار کامل باقی است. |
+| Phase 5 — Excel & JSON Backup | 10٪ | 80٪ | هشت Sheet و Backup نسخه‌دار آماده‌اند؛ RPC Restore کامل روی PostgreSQL محلی با مصاحبه تکمیل‌شده و پاسخ‌های وابسته round-trip شد؛ اجرای Supabase زنده باقی است. |
+| Phase 6 — Quality Assurance & Security | 12٪ | 60٪ | Lint، Type Check، Build، 33 تست Python و 32 assertion PostgreSQL محلی موفق‌اند؛ Supabase واقعی، E2E دیداری، Responsive و تست بار باقی است. |
 | Phase 7 — Documentation & Deployment | 8٪ | 71٪ | راهنمای محلی، انتشار، تنظیم GitHub/Vercel، محدودیت‌ها، فایل‌های پیکربندی و گزارش‌های نهایی آماده‌اند؛ Remote GitHub و پروژه Vercel ساخته یا منتشر نشده‌اند. |
 
-**پیشرفت کل وزنی: 72.0٪** (جمع وزن هر فاز ضرب‌در پیشرفت ثبت‌شده همان فاز؛ 72.02٪ پیش از گردکردن).
+**پیشرفت کل وزنی: 76.3٪** (جمع وزن هر فاز ضرب‌در پیشرفت ثبت‌شده همان فاز؛ 76.26٪ پیش از گردکردن).
 
 ## تکمیل‌شده
 
@@ -34,11 +34,12 @@
 - Excel راست‌چین با ۸ Sheet؛ JSON نسخه ۱؛ پیش‌اعتبارسنجی و تأیید چندمرحله‌ای Restore کامل.
 - CI GitHub و تنظیمات Build برای Vercel.
 - تست‌های Unit و API محلی (33 موفق، 1 Skip)، TypeScript، ESLint، Ruff و Build در اجرای ثبت‌شده این نوبت.
+- اجرای دو Migration و Seed روی PostgreSQL 18 موقت؛ 32 assertion SQL برای RLS، قیود، RPC، پرداخت‌کننده اشتراک، تعارض نسخه و Restore کامل موفق.
 
 ## وابستگی‌ها و موارد باز
 
 - اتصال به Supabase آزمایشی، ساخت کاربر مدیر و ثبت UUID مدیر در `admin_users`.
-- اجرای واقعی Migrationها، بررسی Auth، RLS/pgTAP و Restore تراکنشی.
+- اجرای Migrationها و Seed روی Supabase واقعی، بررسی Supabase Auth و اجرای pgTAP اصلی؛ آزمون محلی با نقش‌ها و Auth نمونه جایگزین آن نیست.
 - ایجاد Repository خصوصی GitHub و اتصال آن به Vercel؛ اجرای Build و Deploy واقعی.
 - بازبینی دیداری صفحه‌ها در موبایل و دسکتاپ و تست E2E با حساب مدیر آزمایشی.
 - اتصال مرورگر تعاملی به Loopback در این محیط تایم‌اوت شد؛ هیچ بازبینی Responsive بصری ادعا نشده است.

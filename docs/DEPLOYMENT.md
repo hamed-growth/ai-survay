@@ -27,6 +27,14 @@ npm ci
 npm run dev
 ```
 
+برای اجرای Migrationها، Seed و تست‌های SQL روی یک PostgreSQL محلیِ موقت (بدون اتصال به Supabase)، PostgreSQL را نصب کنید و از ریشه مخزن اجرا کنید:
+
+```powershell
+.\tests\db\run_local_postgres.ps1
+```
+
+این اسکریپت فقط کلاستر آزمایشی خودش را در پوشه موقت می‌سازد و پس از پایان متوقف و پاک می‌کند؛ به دیتابیس PostgreSQL موجود یا پروژه Supabase شما وصل نمی‌شود. اگر افزونه pgTAP نصب نباشد از assertion shim موجود در `tests/db/pgtap_compat.sql` استفاده می‌کند. این آزمون، احراز هویت یا اجرای Migration روی Supabase میزبانی‌شده را تأیید نمی‌کند.
+
 برنامه روی `http://localhost:5173` است. FastAPI روی پورت 8000 اجرا می‌شود و Vite مسیر `/api` را به آن می‌فرستد. `/api/health` عمومی است. صفحات مدیریتی تا زمان اتصال Supabase و ایجاد مدیر قابل ورود نیستند. `/phase0/routing-check` مسیر SPA را نشان می‌دهد و `/api/phase0/sample.xlsx` فقط فایل فرضی تولید می‌کند.
 
 اجرای تست‌های محلی:
@@ -70,7 +78,7 @@ npm run build
    SUPABASE_HTTP_TIMEOUT_SECONDS=10
    ```
 
-8. Backend و Frontend را دوباره راه‌اندازی کنید، وارد شوید و در صفحه تنظیمات «آزمون Auth و RLS» را اجرا کنید. موفقیت این بررسی فقط احراز مدیر و خواندن `app_settings` را ثابت می‌کند؛ برای بررسی کامل سیاست‌ها، `supabase/tests/*.test.sql` را روی پایگاه آزمایشی محلی با Supabase CLI و Docker اجرا کنید (`supabase start`، سپس `supabase test db`). این تست‌ها روی سرویس زنده در این محیط اجرا نشده‌اند.
+8. Backend و Frontend را دوباره راه‌اندازی کنید، وارد شوید و در صفحه تنظیمات «آزمون Auth و RLS» را اجرا کنید. موفقیت این بررسی فقط احراز مدیر و خواندن `app_settings` را ثابت می‌کند. در این مخزن، `tests/db/run_local_postgres.ps1`، Migrationها و 32 assertion SQL را روی PostgreSQL محلی اجرا کرده است؛ برای تأیید نهایی، همین Migrationها و تست‌ها را نیز در پروژه آزمایشی Supabase با CLI اجرا و ورود واقعی مدیر را بررسی کنید. آزمون میزبانی‌شده در این محیط انجام نشده است.
 
 ## 3. قرار دادن مخزن روی GitHub
 
