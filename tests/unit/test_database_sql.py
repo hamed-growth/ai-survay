@@ -27,3 +27,34 @@ def test_schema_keeps_cross_service_constraints_and_interview_versioning() -> No
     assert "raise exception 'Interview changed on another device'" in sql
     assert "create trigger answer_features_touch_parent" in sql
     assert "create_employee_with_interview" in sql
+
+
+def test_phase0_admin_allowlist_is_single_manager() -> None:
+    sql = (ROOT / "supabase" / "migrations" / "202612070001_phase0_admin_settings.sql").read_text(
+        encoding="utf-8"
+    )
+    assert "singleton boolean not null default true unique check (singleton)" in sql
+
+
+def test_seed_covers_approved_services_and_example_plan_names() -> None:
+    seed = (ROOT / "supabase" / "seed.sql").read_text(encoding="utf-8")
+    service_values = seed.split("from (values", 1)[1].split(") as seed", 1)[0]
+    expected_services = {
+        "chatgpt", "claude", "gemini", "grok", "deepseek", "microsoft-copilot", "meta-ai",
+        "mistral-le-chat", "qwen", "poe", "github-copilot", "cursor", "windsurf", "replit",
+        "v0", "lovable", "bolt", "amazon-q-developer", "perplexity", "notebooklm", "notion-ai",
+        "gamma", "midjourney", "adobe-firefly", "canva-ai", "leonardo-ai", "ideogram",
+        "freepik-ai", "runway", "kling-ai", "heygen", "synthesia", "elevenlabs", "suno", "udio",
+    }
+    assert len(expected_services) == 35
+    assert all(f"('{slug}'," in service_values for slug in expected_services)
+    for service, feature in (("chatgpt", "Work"), ("chatgpt", "Codex")):
+        assert f"('{service}','{feature}'," in seed
+    for service, plan in (
+        ("chatgpt", "Go"),
+        ("claude", "Ultra"),
+        ("gemini", "Workspace"),
+        ("github-copilot", "Max"),
+        ("midjourney", "Mega"),
+    ):
+        assert f"('{service}','{plan}'," in seed

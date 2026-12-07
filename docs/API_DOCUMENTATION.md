@@ -23,9 +23,10 @@ Backend با FastAPI در `/api` ارائه می‌شود. مستند تعامل
 ## مصاحبه
 
 - `GET /api/employees/{id}/interview` مصاحبه و پاسخ‌های سرویس/قابلیت/کاربرد را می‌دهد.
+- `POST /api/employees/{id}/interview` برای کارمند باقی‌مانده‌ای که مصاحبه‌اش حذف شده، یک پیش‌نویس جدید می‌سازد؛ قید یکتا از ساخت مصاحبه دوم جلوگیری می‌کند.
 - `PUT /api/employees/{id}/interview` پیش‌نویس یا مصاحبه تکمیل‌شده را با نسخه مورد انتظار و به‌صورت اتمی ذخیره می‌کند. پاسخ شامل `expected_version`, اطلاعات کارمند، `confirmed_no_ai_need`, `status`, `services[]` و `features[]`/`purposes[]` است. هر feature و purpose دارای `intent=used|needed` است.
 - اختلاف نسخه با `409` پاسخ داده می‌شود و مرورگر نباید تغییر دستگاه دیگر را بی‌صدا بازنویسی کند.
-- `DELETE /api/employees/{id}/interview?confirm=true` فقط مصاحبه و پاسخ‌هایش را حذف می‌کند؛ کارمند باقی می‌ماند.
+- `DELETE /api/employees/{id}/interview?confirm=true` فقط مصاحبه و پاسخ‌هایش را حذف می‌کند؛ کارمند باقی می‌ماند و می‌تواند مصاحبه تازه بگیرد.
 
 ## داشبورد و تنظیمات
 

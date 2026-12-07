@@ -2,6 +2,7 @@ create schema if not exists private;
 
 create table if not exists public.admin_users (
     user_id uuid primary key references auth.users (id) on delete cascade,
+    singleton boolean not null default true unique check (singleton),
     created_at timestamptz not null default now()
 );
 

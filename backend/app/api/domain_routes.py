@@ -79,7 +79,11 @@ def _raise_api_error(error: SupabaseRequestError) -> None:
         ) from error
     if error.status_code == 404 or error.code == "P0002":
         raise HTTPException(status_code=404, detail="اطلاعات درخواستی پیدا نشد") from error
-    if error.code in {"23503", "23505", "23514", "22P02", "22023"}:
+    if error.code == "23505":
+        raise HTTPException(
+            status_code=409, detail="این گزینه با اطلاعات موجود تداخل دارد"
+        ) from error
+    if error.code in {"23503", "23514", "22P02", "22023"}:
         raise HTTPException(
             status_code=422, detail="اطلاعات با گزینه‌های موجود سازگار نیست"
         ) from error
@@ -389,6 +393,27 @@ async def get_interview(
     )
     if not rows:
         raise HTTPException(status_code=404, detail="مصاحبه پیدا نشد")
+    return rows[0]
+
+
+@router.post(
+    "/employees/{employee_id}/interview",
+    status_code=status.HTTP_201_CREATED,
+    tags=["interviews"],
+)
+async def create_interview_for_employee(
+    employee_id: UUID,
+    context: dict[str, str] = Depends(get_admin_context),  # noqa: B008
+) -> dict[str, Any]:
+    employee = await _db(
+        "GET",
+        "employees",
+        context,
+        params={"select": "id", "id": f"eq.{employee_id}", "limit": "1"},
+    )
+    if not employee:
+        raise HTTPException(status_code=404, detail="کارمند پیدا نشد")
+    rows = await _db("POST", "interviews", context, body={"employee_id": str(employee_id)})
     return rows[0]
 
 

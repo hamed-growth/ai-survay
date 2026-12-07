@@ -7,8 +7,8 @@
 | Frontend ESLint | PASS | `npm run lint` بدون خطا |
 | TypeScript | PASS | `npm run typecheck` بدون خطا |
 | Vite Production Build | PASS | `npm run build` موفق؛ bundle نمودار به‌صورت chunk جدا ساخته شد |
-| Backend Unit/API/Excel/Analytics/SQL | PASS | `pytest -q`: 29 passed, 1 skipped |
-| Ruff | PASS | `ruff check backend tests`: All checks passed |
+| Backend Unit/API/Excel/Analytics/SQL | PASS | `.venv\Scripts\python.exe -m pytest -q`: 33 passed, 1 skipped |
+| Ruff | PASS | `.venv\Scripts\ruff.exe check backend tests`: All checks passed |
 | SQL parse | PASS | تست `pglast` همه Migrationها، Seed و تست‌های pgTAP را از نظر syntax پارس کرد؛ این اجرای SQL نیست |
 | API auth smoke | PASS | `/api/health` برابر 200؛ داشبورد بدون Bearer برابر 401 |
 | SPA deep route | PASS | درخواست HTTP به `/phase0/routing-check` با `Accept: text/html` برابر 200 و `index.html` داشت |
@@ -24,12 +24,23 @@
 | GitHub Actions | NOT RUN | workflow نوشته شده ولی Remote/Repository هنوز ساخته نشده است |
 | Performance/load test | NOT RUN | خروجی Build فقط chunking را نشان می‌دهد؛ تست بار، زمان پاسخ داده واقعی و cold start انجام نشده است |
 
+## بازاجرای این نوبت
+
+- `npm run lint`: موفق، بدون خطا.
+- `npm run typecheck`: موفق، بدون خطا.
+- `npm run build`: موفق؛ 2,261 ماژول تبدیل و فایل‌های تولیدی ساخته شدند.
+- `.venv\Scripts\ruff.exe check backend tests`: موفق، All checks passed.
+- `.venv\Scripts\python.exe -m pytest -q`: موفق، 33 passed و 1 skipped در 1.74 ثانیه.
+- `.venv\Scripts\python.exe build.py`: موفق و Build تولیدی Frontend در مسیر Vercel.
+- تلاش برای بازبینی دیداری با سرور محلی انجام شد؛ درخواست Loopback از PowerShell معطل ماند و مرورگر محلی خطای `ERR_CONNECTION_TIMED_OUT` داد. بنابراین تست دیداری انجام‌شده محسوب نمی‌شود. تست API از مسیر ASGI TestClient اجرا شده است.
+
 ## محدودیت محیط
 
 - سیستم توسعه فعلی Windows، Python 3.15 و Node.js 22 است. Python هدف `pyproject.toml` و GitHub Actions روی 3.14 تنظیم شده؛ Runtime Vercel با Python 3.14 در این محیط اجرا نشده است.
 - تست‌های محلی از داده‌های فرضی استفاده کرده‌اند.
 - نتیجه تست خودکار SQL، اجرای Policyها در Postgres واقعی را اثبات نمی‌کند.
 - Build Vite در آخرین اجرا، chunk اصلی حدود 267 KiB و chunk نمودار Recharts حدود 429 KiB (فشرده به‌ترتیب حدود 86 و 119 KiB) تولید کرد.
+- در اجرای فعلی محیط، مرورگر CUA به پورت Loopback محلی دسترسی نداشت؛ این محدودیت به معنی تأیید E2E یا Responsive نیست.
 
 ## تست‌های نیازمند حساب مالک
 

@@ -295,8 +295,10 @@ textarea:focus-visible, select:focus-visible, a:focus-visible { outline: 3px sol
 .state-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 9px; font-weight: 700; white-space: nowrap; }
 .state-badge.completed { color: #21744f; background: #e8f7ef; }
 .state-badge.draft { color: #92610a; background: #fff4d9; }
+.state-badge.missing { color: var(--muted); background: var(--surface-soft); }
 .dark .state-badge.completed { color: #9be0b7; background: #1d382b; }
 .dark .state-badge.draft { color: #f0cf84; background: #3b321d; }
+.dark .state-badge.missing { color: var(--muted); background: var(--surface-soft); }
 .row-actions { display: flex; align-items: center; gap: 7px; }
 .danger-icon { color: #be4054; }
 .employee-row .button { min-height: 36px; }

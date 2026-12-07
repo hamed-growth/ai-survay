@@ -32,6 +32,7 @@ async def test_auth_endpoint_requires_a_bearer_token() -> None:
     ("method", "path", "body"),
     [
         ("GET", "/api/dashboard", None),
+        ("POST", "/api/employees/20000000-0000-0000-0000-000000000001/interview", None),
         ("GET", "/api/exports/excel", None),
         ("GET", "/api/backup/json", None),
         ("POST", "/api/backup/validate", {"schema_version": 1, "tables": {}}),

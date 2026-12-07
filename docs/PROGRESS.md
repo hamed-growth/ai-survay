@@ -13,14 +13,14 @@
 |---|---:|---:|---|
 | Phase 0 — آزمون عملی استقرار | 8٪ | 75٪ | نمونه React/FastAPI، API، فایل آزمایشی، تنظیم محیطی و SPA محلی آزموده شدند؛ Supabase زنده و Deploy واقعی اجرا نشده‌اند. |
 | Phase 1 — Foundation | 12٪ | 75٪ | اسکلت نهایی، Design System، Auth مدیریتی، تنظیمات، Migration و CI تعریف شده‌اند؛ ورود واقعی و اجرای CI در GitHub تأیید نشده است. |
-| Phase 2 — Database & Master Data | 14٪ | 65٪ | ERD، Migration، Seed، CRUD، قیود و سیاست‌های RLS نوشته شده‌اند؛ Migration و pgTAP روی PostgreSQL/Supabase زنده اجرا نشده‌اند. |
-| Phase 3 — Wizard & Employee Management | 22٪ | 75٪ | فرم مرحله‌ای، ذخیره نسخه‌دار، صف محلی، کنترل تعارض، CRUD و ویرایش نوشته شده‌اند؛ آزمون یکپارچه با Supabase و بازبینی دیداری مرورگر انجام نشده است. |
+| Phase 2 — Database & Master Data | 14٪ | 68٪ | ERD، Migration، Seed کامل سرویس‌ها/نمونه اشتراک و قید تک‌مدیر، CRUD و سیاست‌های RLS آماده‌اند؛ Migration و pgTAP روی PostgreSQL/Supabase زنده اجرا نشده‌اند. |
+| Phase 3 — Wizard & Employee Management | 22٪ | 80٪ | فرم مرحله‌ای، ذخیره نسخه‌دار، صف محلی، کنترل تعارض، CRUD، حذف مصاحبه با حفظ کارمند و ایجاد دوباره مصاحبه پیاده شده‌اند؛ آزمون یکپارچه با Supabase و بازبینی دیداری مرورگر انجام نشده است. |
 | Phase 4 — Dashboard & Analytics | 14٪ | 80٪ | KPIها، نمودارها، فیلترها و منطق خرید/ارتقا/تأمین پیاده‌سازی و منطق تحلیلی Unit Test شده است؛ داده زنده در دسترس نیست. |
 | Phase 5 — Excel & JSON Backup | 10٪ | 75٪ | هشت Sheet، خروجی فیلترشده، محافظت Formula Injection، Backup نسخه‌دار، اعتبارسنجی و RPC بازیابی پیاده شده‌اند؛ بازیابی واقعی روی DB اجرا نشده است. |
-| Phase 6 — Quality Assurance & Security | 12٪ | 45٪ | Lint، Type Check، Build، تست Backend/API و بررسی ایستای SQL اجرا شده‌اند؛ RLS/pgTAP زنده، E2E، بررسی دیداری Responsive و تست بار کامل باقی است. |
-| Phase 7 — Documentation & Deployment | 8٪ | 70٪ | راهنمای محلی، انتشار، تنظیم GitHub/Vercel، محدودیت‌ها و فایل‌های پیکربندی آماده‌اند؛ Remote GitHub و پروژه Vercel ساخته یا منتشر نشده‌اند. |
+| Phase 6 — Quality Assurance & Security | 12٪ | 46٪ | Lint، Type Check، Build، 33 تست Backend/API و بررسی ایستای SQL اجرا شده‌اند؛ RLS/pgTAP زنده، E2E، بررسی دیداری Responsive و تست بار کامل باقی است. |
+| Phase 7 — Documentation & Deployment | 8٪ | 71٪ | راهنمای محلی، انتشار، تنظیم GitHub/Vercel، محدودیت‌ها، فایل‌های پیکربندی و گزارش‌های نهایی آماده‌اند؛ Remote GitHub و پروژه Vercel ساخته یا منتشر نشده‌اند. |
 
-**پیشرفت کل وزنی: 70.3٪** (جمع وزن هر فاز ضرب‌در پیشرفت ثبت‌شده همان فاز).
+**پیشرفت کل وزنی: 72.0٪** (جمع وزن هر فاز ضرب‌در پیشرفت ثبت‌شده همان فاز؛ 72.02٪ پیش از گردکردن).
 
 ## تکمیل‌شده
 
@@ -33,7 +33,7 @@
 - KPI و نمودار با فیلترها؛ تصمیم خرید فقط از مصاحبه تکمیل‌شده.
 - Excel راست‌چین با ۸ Sheet؛ JSON نسخه ۱؛ پیش‌اعتبارسنجی و تأیید چندمرحله‌ای Restore کامل.
 - CI GitHub و تنظیمات Build برای Vercel.
-- تست‌های Unit و API محلی، TypeScript، ESLint، Ruff و Build در آخرین اجرای ثبت‌شده.
+- تست‌های Unit و API محلی (33 موفق، 1 Skip)، TypeScript، ESLint، Ruff و Build در اجرای ثبت‌شده این نوبت.
 
 ## وابستگی‌ها و موارد باز
 
@@ -41,6 +41,7 @@
 - اجرای واقعی Migrationها، بررسی Auth، RLS/pgTAP و Restore تراکنشی.
 - ایجاد Repository خصوصی GitHub و اتصال آن به Vercel؛ اجرای Build و Deploy واقعی.
 - بازبینی دیداری صفحه‌ها در موبایل و دسکتاپ و تست E2E با حساب مدیر آزمایشی.
+- اتصال مرورگر تعاملی به Loopback در این محیط تایم‌اوت شد؛ هیچ بازبینی Responsive بصری ادعا نشده است.
 - قبل از اطلاعات کارکنان واقعی: بررسی مجوز شرکت، قرارداد/حریم خصوصی، میزبانی مجاز و سیاست Backup.
 
 جزئیات آخرین خروجی ابزارها در [TEST_REPORT.md](TEST_REPORT.md) و مراحل اقدام مالک در [DEPLOYMENT.md](DEPLOYMENT.md) است.

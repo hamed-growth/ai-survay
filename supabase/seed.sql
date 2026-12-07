@@ -1,5 +1,6 @@
 -- Initial catalog from the approved Master Prompt. Plans are seeded as selectable labels;
 -- prices intentionally remain NULL until an administrator confirms a regional quote.
+-- Example plan names checked against official provider pages on 2026-12-07; keep prices unverified.
 insert into public.departments (name, name_key) values
     ('فناوری اطلاعات', 'فناوری اطلاعات'), ('نرم‌افزار', 'نرم‌افزار'),
     ('منابع انسانی', 'منابع انسانی'), ('امور مالی', 'امور مالی'), ('مدیریت', 'مدیریت'),
@@ -88,6 +89,8 @@ on conflict (name_key) do nothing;
 
 with feature_seed(service_slug, name_en, source_url) as (values
     ('chatgpt','Chat','https://help.openai.com/en/collections/3742473-chatgpt'),
+    ('chatgpt','Work','https://openai.com/business/pricing/'),
+    ('chatgpt','Codex','https://help.openai.com/en/collections/3742473-chatgpt'),
     ('chatgpt','Projects','https://help.openai.com/en/collections/3742473-chatgpt'),
     ('chatgpt','Deep Research','https://help.openai.com/en/collections/3742473-chatgpt'),
     ('chatgpt','Image generation','https://help.openai.com/en/collections/3742473-chatgpt'),
@@ -134,18 +137,21 @@ with plan_seed(service_slug, name_fa, name_key, plan_type, comparison_group, tie
     ('chatgpt','Business','business','organization','business',1,'https://openai.com/business/pricing/'),
     ('chatgpt','Enterprise','enterprise','organization','business',2,'https://openai.com/business/pricing/'),
     ('chatgpt','Edu','edu','education','education',1,'https://openai.com/business/edu/'),
-    ('claude','Free','free','free','consumer',0,'https://claude.ai/upgrade'),
-    ('claude','Pro','pro','paid','consumer',1,'https://claude.ai/upgrade'),
-    ('claude','Max','max','paid','consumer',2,'https://claude.ai/upgrade'),
-    ('claude','Team','team','organization','organization',1,'https://www.anthropic.com/enterprise'),
-    ('claude','Enterprise','enterprise','organization','organization',2,'https://www.anthropic.com/enterprise'),
+    ('claude','Free','free','free','consumer',0,'https://claude.com/pricing'),
+    ('claude','Pro','pro','paid','consumer',1,'https://claude.com/pricing'),
+    ('claude','Max','max','paid','consumer',2,'https://claude.com/pricing'),
+    ('claude','Ultra','ultra','paid','consumer',3,'https://claude.com/pricing'),
+    ('claude','Team','team','organization','organization',1,'https://claude.com/pricing'),
+    ('claude','Enterprise','enterprise','organization','organization',2,'https://claude.com/pricing'),
     ('gemini','Free','free','free','consumer',0,'https://one.google.com/about/google-ai-plans/'),
     ('gemini','Google AI Plus','google-ai-plus','paid','consumer',1,'https://one.google.com/about/google-ai-plans/'),
     ('gemini','Google AI Pro','google-ai-pro','paid','consumer',2,'https://one.google.com/about/google-ai-plans/'),
     ('gemini','Google AI Ultra','google-ai-ultra','paid','consumer',3,'https://one.google.com/about/google-ai-plans/'),
+    ('gemini','Workspace','workspace','organization','workspace',1,'https://workspace.google.com/pricing.html'),
     ('github-copilot','Free','free','free','individual',0,'https://github.com/features/copilot/plans'),
     ('github-copilot','Pro','pro','paid','individual',1,'https://github.com/features/copilot/plans'),
     ('github-copilot','Pro+','pro-plus','paid','individual',2,'https://github.com/features/copilot/plans'),
+    ('github-copilot','Max','max','paid','individual',3,'https://github.com/features/copilot/plans'),
     ('github-copilot','Business','business','organization','organization',1,'https://github.com/features/copilot/plans'),
     ('github-copilot','Enterprise','enterprise','organization','organization',2,'https://github.com/features/copilot/plans'),
     ('cursor','Free','free','free','individual',0,'https://cursor.com/pricing'),

@@ -5,6 +5,7 @@ Migration `202612070001`، `admin_users` و `app_settings` را می‌سازد.
 ## قیود اصلی
 
 - UUID برای شناسه‌های دامنه.
+- `admin_users.singleton` یکتا و همیشه `true` است؛ در نسخه اول فقط یک مدیر مجاز می‌تواند ثبت شود.
 - `employees.full_name` عمداً یکتا نیست.
 - `interviews.employee_id` یکتا است.
 - حذف employee با cascade به interview و پاسخ‌هایش؛ حذف interview پاسخ‌ها را پاک می‌کند و employee را نگه می‌دارد.

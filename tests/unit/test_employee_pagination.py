@@ -71,3 +71,55 @@ async def test_employee_list_pages_past_postgrest_max_rows(monkeypatch: pytest.M
     assert body["count"] == 1001
     assert len(body["items"]) == 1
     assert body["items"][0]["full_name"] == "کارمند فرضی 1001"
+
+
+@pytest.mark.asyncio
+async def test_employee_without_interview_can_start_a_new_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    employee_id = str(UUID(int=5001))
+    interview_id = str(UUID(int=5002))
+    calls: list[tuple[str, str]] = []
+
+    async def fake_request(
+        method: str,
+        path: str,
+        access_token: str,
+        *,
+        params: dict[str, str] | None = None,
+        json_body: object = None,
+        prefer: str = "return=representation",
+    ) -> list[dict[str, object]]:
+        assert access_token == "test-token"
+        calls.append((method, path))
+        if method == "GET" and path == "/rest/v1/employees":
+            return [{"id": employee_id}]
+        if method == "POST" and path == "/rest/v1/interviews":
+            assert json_body == {"employee_id": employee_id}
+            return [
+                {
+                    "id": interview_id,
+                    "employee_id": employee_id,
+                    "status": "draft",
+                    "version": 1,
+                }
+            ]
+        raise AssertionError(f"Unexpected gateway request: {method} {path}")
+
+    monkeypatch.setattr(domain_routes.gateway, "request", fake_request)
+    app.dependency_overrides[dependencies.get_admin_context] = lambda: {
+        "user_id": str(UUID(int=9999)),
+        "email": "admin@example.test",
+        "access_token": "test-token",
+    }
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.post(f"/api/employees/{employee_id}/interview")
+    finally:
+        app.dependency_overrides.pop(dependencies.get_admin_context, None)
+
+    assert response.status_code == 201
+    assert response.json()["id"] == interview_id
+    assert calls == [("GET", "/rest/v1/employees"), ("POST", "/rest/v1/interviews")]
