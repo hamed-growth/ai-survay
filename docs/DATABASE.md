@@ -1,6 +1,6 @@
 # پایگاه داده
 
-Phase 0 migration، `admin_users` و `app_settings` را می‌سازد. Migrationهای بعدی شامل employees، interviews، departments، job_titles، ai_categories، ai_services، ai_features، ai_plans، usage_purposes، روابط پاسخ، قیمت‌ها و settings هستند.
+Migration `202612070001`، `admin_users` و `app_settings` را می‌سازد. Migration `202612070002` جداول دامنه، قیدها، RPCهای اتمی و RLS را می‌سازد. ترتیب اجرا با نام timestamp در `supabase/migrations/` است؛ `supabase/seed.sql` کاتالوگ‌های فرضی قابل ویرایش را درج می‌کند.
 
 ## قیود اصلی
 
@@ -13,5 +13,24 @@ Phase 0 migration، `admin_users` و `app_settings` را می‌سازد. Migrat
 - رابطه ویژگی با کلید یکتای `(interview_service_id, feature_id, intent)` ذخیره می‌شود تا دو intent برای یک قابلیت ثبت شوند.
 - قیمت نامعلوم `NULL`، نه صفر.
 - تنظیمات برنامه سراسری است و `updated_by` مدیر تغییر‌دهنده را ثبت می‌کند.
+- `interviews` دارای `created_at`, `updated_at`, `completed_at`, `version` است؛ یکتایی `employee_id` وجود حداکثر یک مصاحبه جاری را تضمین می‌کند.
+- هر پاسخ سرویس، `future_need_status` مستقل از `usage_type` دارد. قابلیت‌ها و کاربردها با intentهای مستقل `used` و `needed` نگهداری می‌شوند.
+- پاسخ پرداخت‌کننده و تقبل هزینه توسط شرکت فقط برای اشتراک پولی فعلی گرفته می‌شود؛ `company_funding_request` از خرید یا ارتقای اشتراک آینده جداست.
+- شناسه‌های دامنه UUID هستند؛ `ai_services.slug/name_key`, `departments.name_key`, `job_titles.name_key`, `usage_purposes.name_key` و نام‌های ترکیبی سرویس/اشتراک/قابلیت Unique هستند.
+- `ai_plans(service_id,id)` و `ai_features(service_id,id)` کلید یکتای مرکب دارند تا FK پاسخ، قابلیت یا پلن متعلق به سرویس دیگر را رد کند.
+- کاتالوگ‌های استفاده‌شده حذف فیزیکی نمی‌شوند؛ غیرفعال می‌شوند. نام و شناسه گزینه‌های تاریخی باقیمانده‌اند تا پاسخ قبلی قابل نمایش و گزارش باشد.
+- حذف مصاحبه فقط پاسخ‌های وابسته را Cascade می‌کند و کارمند را باقی می‌گذارد؛ حذف کارمند، مصاحبه و پاسخ‌هایش را Cascade می‌کند. حذف واحد/عنوان در صورت استفاده با `RESTRICT` رد می‌شود.
+- بازیابی JSON با `restore_full_backup` در یک تراکنش داده‌های دامنه و تنظیمات را جایگزین می‌کند؛ اعتبارسنجی/مجوز مدیر/عبارت تأیید لازم است و جدول `admin_users` به‌عمد خارج از Backup باقی می‌ماند.
+- ساخت کارمند و مصاحبه آغازین در `create_employee_with_interview` داخل یک تراکنش انجام می‌شود؛ خطا در ایجاد هرکدام، هر دو درج را لغو می‌کند.
+
+## جدول‌ها
+
+`admin_users`, `app_settings`, `departments`, `job_titles`, `ai_categories`, `ai_services`, `ai_features`, `ai_plans`, `usage_purposes`, `employees`, `interviews`, `interview_ai_services`, `interview_service_features`, `interview_service_purposes`.
+
+هر جدول در دامنه داده از RLS برخوردار است. مجوزهای عملیات `anon` بسته‌اند؛ نقش `authenticated` فقط در صورت حضور `auth.uid()` در allowlist می‌تواند داده‌ها را ببیند/تغییر دهد. مسیرهای عادی Backend با JWT مدیر کار می‌کنند و از Service Role استفاده نمی‌کنند.
+
+## آزمون‌های دیتابیس
+
+`supabase/tests/phase0_rls.test.sql`, `domain_rls.test.sql`, `domain_constraints.test.sql` تست‌های pgTAP برای RLS، اجازه نقش‌ها، یکتایی مصاحبه، FK مرکب و ثبت یک قابلیت هم به‌عنوان استفاده و هم نیاز آینده‌اند. اجرای محلی نیازمند Supabase CLI/Docker است و هنوز در این محیط اجرا نشده است.
 
 Migrationها در `supabase/migrations/` نگهداری می‌شوند. تست SQL RLS در `supabase/tests/` قرار می‌گیرد.

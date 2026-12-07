@@ -1,235 +1,211 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
-import { Activity, ArrowDownToLine, Check, CircleAlert, Cloud, Moon, ShieldCheck, Sun, Wifi } from 'lucide-react'
-import { Link, Route, Routes } from 'react-router-dom'
-import { apiFetch, supabase, supabaseConfigured } from './lib/supabase'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Activity, LayoutDashboard, LogOut, Menu, Moon, Sun, Users, X } from 'lucide-react'
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { supabase, supabaseConfigured } from './lib/supabase'
+import { apiRequest, clearPendingChanges, hasPendingChanges } from './lib/api'
+import { LoginPage } from './pages/LoginPage'
+import { Phase0RoutingCheck } from './pages/Phase0RoutingCheck'
+import { AuthContext, BrandingContext, ToastContext, useAuth, useBranding } from './lib/contexts'
+import type { AdminSession, AppBranding, ToastKind } from './lib/contexts'
+import { ConfirmDialog } from './components/ui/ConfirmDialog'
 
-type Health = 'checking' | 'online' | 'offline'
-type SessionState = { accessToken: string; email: string }
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
+const EmployeesPage = lazy(() => import('./pages/EmployeesPage').then((module) => ({ default: module.EmployeesPage })))
+const InterviewWizard = lazy(() => import('./pages/InterviewWizard').then((module) => ({ default: module.InterviewWizard })))
+const MasterDataPage = lazy(() => import('./pages/MasterDataPage').then((module) => ({ default: module.MasterDataPage })))
+const DataManagementPage = lazy(() => import('./pages/DataManagementPage').then((module) => ({ default: module.DataManagementPage })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })))
 
-export function App() {
-  return (
-    <Routes>
-      <Route path="/" element={<Phase0Dashboard />} />
-      <Route path="/phase0/routing-check" element={<RoutingCheck />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
-  )
+type ToastMessage = { id: number; text: string; kind: ToastKind }
+const DEFAULT_BRANDING: AppBranding = {
+  application_name: 'همیار هوش',
+  organization_name: '',
+  description: '',
 }
 
-function Phase0Dashboard() {
-  const [health, setHealth] = useState<Health>('checking')
-  const [healthMessage, setHealthMessage] = useState('در حال بررسی ارتباط با API')
-  const [session, setSession] = useState<SessionState | null>(null)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [authMessage, setAuthMessage] = useState('')
-  const [authBusy, setAuthBusy] = useState(false)
-  const [dbMessage, setDbMessage] = useState('برای آزمون اتصال، ابتدا با مدیر مجاز وارد شوید.')
-  const [exportMessage, setExportMessage] = useState('')
+export function App() {
+  const [session, setSession] = useState<AdminSession | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [toasts, setToasts] = useState<ToastMessage[]>([])
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark')
+  const [branding, setBranding] = useState<AppBranding>(DEFAULT_BRANDING)
 
-  async function checkApi() {
-    setHealth('checking')
-    setHealthMessage('در حال بررسی ارتباط با API')
+  const verifySession = useCallback(async (accessToken: string, email: string) => {
     try {
-      const response = await apiFetch('/api/health')
-      if (!response.ok) throw new Error('API پاسخ موفق نداد')
-      const body = (await response.json()) as { status?: string }
-      setHealth(body.status === 'ok' ? 'online' : 'offline')
-      setHealthMessage(body.status === 'ok' ? 'FastAPI پاسخ می‌دهد' : 'پاسخ API قابل تشخیص نیست')
+      const admin = await apiRequest<{ user_id: string; email: string }>('/api/auth/me', accessToken)
+      setSession({ accessToken, email: admin.email || email, userId: admin.user_id })
     } catch {
-      setHealth('offline')
-      setHealthMessage('API در دسترس نیست؛ Backend را اجرا کنید یا تنظیم Vercel را بررسی کنید.')
+      setSession(null)
+      await supabase?.auth.signOut()
+    } finally {
+      setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
-    void checkApi()
-    if (!supabase) return
+    let active = true
+    if (!session) {
+      setBranding(DEFAULT_BRANDING)
+      return () => { active = false }
+    }
+    void apiRequest<{ settings: Record<string, Partial<AppBranding>> }>('/api/settings', session.accessToken)
+      .then(({ settings }) => {
+        if (active && settings.application) {
+          setBranding({ ...DEFAULT_BRANDING, ...settings.application })
+        }
+      })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [session?.accessToken])
+
+  useEffect(() => {
+    document.title = branding.application_name || DEFAULT_BRANDING.application_name
+  }, [branding.application_name])
+
+  useEffect(() => {
+    let active = true
+    if (!supabaseConfigured || !supabase) {
+      setLoading(false)
+      return
+    }
     void supabase.auth.getSession().then(({ data }) => {
-      const current = data.session
-      if (current) setSession({ accessToken: current.access_token, email: current.user.email ?? '' })
+      if (!active) return
+      if (data.session) void verifySession(data.session.access_token, data.session.user.email ?? '')
+      else setLoading(false)
     })
     const { data: listener } = supabase.auth.onAuthStateChange((_event, current) => {
-      setSession(current ? { accessToken: current.access_token, email: current.user.email ?? '' } : null)
+      if (!active) return
+      if (current) void verifySession(current.access_token, current.user.email ?? '')
+      else {
+        setSession(null)
+        setLoading(false)
+      }
     })
-    return () => listener.subscription.unsubscribe()
-  }, [])
+    return () => {
+      active = false
+      listener.subscription.unsubscribe()
+    }
+  }, [verifySession])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
     localStorage.setItem('theme', dark ? 'dark' : 'light')
   }, [dark])
 
-  useEffect(() => {
-    if (!session) return
-    void apiFetch('/api/supabase/check', session.accessToken)
-      .then(async (response) => {
-        const body = (await response.json()) as { message?: string; ok?: boolean }
-        setDbMessage(response.ok ? 'احراز هویت مدیر و خواندن app_settings موفق بود.' : body.message ?? 'بررسی Supabase ناموفق بود.')
-      })
-      .catch(() => setDbMessage('اتصال به Supabase برقرار نشد.'))
-  }, [session])
-
-  async function signIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!supabase) return
-    setAuthBusy(true)
-    setAuthMessage('')
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    setAuthBusy(false)
-    setPassword('')
-    if (error || !data.session) {
-      setAuthMessage('ورود انجام نشد. اطلاعات مدیر یا تنظیم Supabase را بررسی کنید.')
-      return
-    }
-    setSession({ accessToken: data.session.access_token, email: data.user.email ?? email })
-    const verify = await apiFetch('/api/auth/me', data.session.access_token)
-    if (!verify.ok) {
-      await supabase.auth.signOut()
-      setSession(null)
-      setAuthMessage(verify.status === 403 ? 'این حساب در فهرست مدیران مجاز نیست.' : 'Backend نتوانست نشست مدیر را تأیید کند.')
-      return
-    }
-    setAuthMessage('ورود مدیر و بررسی API موفق بود.')
-  }
-
-  async function signOut() {
-    if (!supabase) return
-    await supabase.auth.signOut()
-    setSession(null)
-    setDbMessage('برای آزمون اتصال، ابتدا با مدیر مجاز وارد شوید.')
-  }
-
-  async function downloadExcel() {
-    setExportMessage('در حال ساخت فایل آزمایشی…')
-    try {
-      const response = await apiFetch('/api/phase0/sample.xlsx')
-      if (!response.ok) throw new Error('دانلود ناموفق بود')
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = 'phase0-sample.xlsx'
-      anchor.click()
-      URL.revokeObjectURL(url)
-      setExportMessage('فایل آزمایشی دریافت شد؛ شامل داده فرضی است.')
-    } catch {
-      setExportMessage('دانلود انجام نشد. وضعیت API را بررسی کنید.')
-    }
-  }
-
-  return (
-    <main className="min-h-screen px-4 py-5 sm:px-7 sm:py-8">
-      <div className="mx-auto max-w-5xl">
-        <header className="topbar">
-          <div className="brand-lockup">
-            <div className="brand-mark" aria-hidden="true"><Activity size={21} /></div>
-            <div>
-              <p className="eyebrow">سامانه داخلی · نسخه آزمایشی</p>
-              <h1>نیازسنجی هوش مصنوعی</h1>
-            </div>
-          </div>
-          <button className="icon-button" type="button" onClick={() => setDark((value) => !value)} aria-label={dark ? 'فعال‌کردن حالت روشن' : 'فعال‌کردن حالت تاریک'}>
-            {dark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-        </header>
-
-        <section className="hero-panel">
-          <div className="hero-copy">
-            <span className="phase-chip"><span className="pulse-dot" /> Phase 0 · بررسی استقرار</span>
-            <h2>محیط پایه آماده بررسی است</h2>
-            <p>این نمونه برای آزمایش مسیرهای Frontend، FastAPI، Supabase و Excel ساخته شده است. داده‌های این مرحله فرضی هستند.</p>
-          </div>
-          <div className="hero-icon" aria-hidden="true"><Cloud size={29} /></div>
-        </section>
-
-        <section className="status-grid" aria-label="وضعیت اجزای سامانه">
-          <StatusCard title="Frontend" state="online" detail="React · TypeScript · Vite" icon={<Check size={18} />} />
-          <StatusCard title="FastAPI" state={health} detail={healthMessage} icon={<Activity size={18} />} />
-          <StatusCard title="Supabase" state={supabaseConfigured ? (session ? 'online' : 'pending') : 'offline'} detail={supabaseConfigured ? (session ? dbMessage : 'پس از ورود مدیر، Auth و RLS بررسی می‌شوند.') : 'کلیدهای عمومی در .env تنظیم نشده‌اند.'} icon={<ShieldCheck size={18} />} />
-        </section>
-
-        <div className="content-grid">
-          <section className="surface-card">
-            <div className="section-heading">
-              <div className="section-icon"><Wifi size={18} /></div>
-              <div><h3>آزمون ارتباط و احراز هویت</h3><p>ثبت‌نام عمومی وجود ندارد؛ فقط مدیر مجاز وارد می‌شود.</p></div>
-            </div>
-            {session ? (
-              <div className="signed-in-box">
-                <div className="success-icon"><Check size={18} /></div>
-                <div className="signed-in-copy"><strong>نشست مدیر فعال است</strong><span>{session.email}</span></div>
-                <button className="button button-secondary" onClick={() => void signOut()}>خروج</button>
-              </div>
-            ) : (
-              <form className="login-form" onSubmit={signIn}>
-                <label>ایمیل مدیر<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@example.com" required disabled={!supabaseConfigured} /></label>
-                <label>گذرواژه<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••••" required disabled={!supabaseConfigured} /></label>
-                <button className="button button-primary" type="submit" disabled={!supabaseConfigured || authBusy}>{authBusy ? 'در حال بررسی…' : 'ورود و بررسی دسترسی'}</button>
-                {!supabaseConfigured && <p className="inline-note"><CircleAlert size={15} /> متغیرهای `VITE_SUPABASE_URL` و `VITE_SUPABASE_PUBLISHABLE_KEY` را تنظیم کنید.</p>}
-                {authMessage && <p className="inline-note" role="status">{authMessage}</p>}
-              </form>
-            )}
-            {session && <p className="inline-note" role="status">{dbMessage}</p>}
-          </section>
-
-          <section className="surface-card export-card">
-            <div className="section-heading">
-              <div className="section-icon purple"><ArrowDownToLine size={18} /></div>
-              <div><h3>آزمون خروجی Excel</h3><p>ساخت فایل در حافظه و دانلود مستقیم</p></div>
-            </div>
-            <div className="export-preview"><span className="file-badge">XLSX</span><div><strong>گزارش آزمایشی</strong><span>یک Sheet راست‌چین · داده کاملاً فرضی</span></div></div>
-            <button className="button button-secondary full-button" onClick={() => void downloadExcel()}><ArrowDownToLine size={17} /> دریافت فایل Excel</button>
-            {exportMessage && <p className="inline-note" role="status">{exportMessage}</p>}
-          </section>
-        </div>
-
-        <footer className="page-footer"><span>ذخیره‌سازی دائمی در این نمونه فعال نیست.</span><div className="footer-actions"><Link className="text-button" to="/phase0/routing-check">آزمون مسیر مستقیم</Link><button className="text-button" onClick={() => void checkApi()}>بررسی دوباره API</button></div></footer>
-      </div>
-    </main>
-  )
-}
-
-function StatusCard({ title, state, detail, icon }: { title: string; state: Health | 'pending'; detail: string; icon: ReactNode }) {
-  const label = state === 'online' ? 'در دسترس' : state === 'checking' ? 'در حال بررسی' : state === 'pending' ? 'در انتظار ورود' : 'نیازمند تنظیم'
-  return (
-    <article className="status-card">
-      <div className={`status-symbol ${state}`}>{icon}</div>
-      <div className="status-content"><div className="status-title-row"><strong>{title}</strong><span className={`status-pill ${state}`}>{label}</span></div><p>{detail}</p></div>
-    </article>
-  )
-}
-
-function RoutingCheck() {
-  const [message, setMessage] = useState('در حال بررسی مسیر API')
-  const [ok, setOk] = useState(false)
-  useEffect(() => {
-    void apiFetch('/api/health')
-      .then(async (response) => {
-        const body = (await response.json()) as { status?: string }
-        setOk(response.ok && body.status === 'ok')
-        setMessage(response.ok ? `مسیر React مستقیم بارگذاری شد؛ API پاسخ ${body.status ?? 'نامشخص'} داد.` : 'صفحه React در دسترس است، اما API پاسخ موفق نداد.')
-      })
-      .catch(() => {
-        setOk(false)
-        setMessage('صفحه React باز شد، اما API در دسترس نیست.')
-      })
+  const notify = useCallback((text: string, kind: ToastMessage['kind'] = 'success') => {
+    const id = Date.now() + Math.random()
+    setToasts((current) => [...current, { id, text, kind }])
+    window.setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 4200)
   }, [])
+
+  const finishSignOut = useCallback(async () => {
+    setConfirmSignOut(false)
+    clearPendingChanges()
+    await supabase?.auth.signOut()
+    setSession(null)
+  }, [])
+  const signOut = useCallback(async () => {
+    if (hasPendingChanges()) {
+      setConfirmSignOut(true)
+      return
+    }
+    await finishSignOut()
+  }, [finishSignOut])
+
+  const authValue = useMemo(() => ({ session, loading, signOut }), [session, loading, signOut])
   return (
-    <main className="min-h-screen px-4 py-5 sm:px-7 sm:py-8">
-      <div className="mx-auto max-w-3xl">
-        <header className="topbar"><div className="brand-lockup"><div className="brand-mark"><Activity size={21} /></div><div><p className="eyebrow">Phase 0 · بررسی Routing</p><h1>آزمون مسیر مستقیم</h1></div></div><Link className="button button-secondary" to="/">بازگشت</Link></header>
-        <section className="surface-card route-check-card" aria-live="polite">
-          <div className={`status-symbol ${ok ? 'online' : 'checking'}`}><Activity size={20} /></div>
-          <div><h2>Frontend Routing</h2><p>{message}</p><small>این نشانی را مستقیم باز کنید و صفحه را Refresh کنید تا fallback میزبان بررسی شود.</small></div>
-        </section>
-      </div>
-    </main>
+    <BrandingContext.Provider value={{ branding, setBranding }}>
+      <AuthContext.Provider value={authValue}>
+        <ToastContext.Provider value={notify}>
+        <Routes>
+          <Route path="/login" element={session ? <Navigate to="/" replace /> : <LoginPage />} />
+          <Route path="/phase0/routing-check" element={<Phase0RoutingCheck />} />
+          <Route path="/*" element={
+            loading ? <LoadingScreen /> : session ? <ProtectedApp dark={dark} setDark={setDark} /> : <Navigate to="/login" replace />
+          } />
+        </Routes>
+        <div className="toast-stack" aria-live="polite" aria-atomic="false">
+          {toasts.map((toast) => <div className={`toast toast-${toast.kind}`} key={toast.id}>{toast.text}</div>)}
+        </div>
+        {confirmSignOut && <ConfirmDialog title="خروج با تغییرات همگام‌نشده" danger confirmLabel="پاک‌کردن صف و خروج" onCancel={() => setConfirmSignOut(false)} onConfirm={() => void finishSignOut()}><p>تغییرات صف محلی ذخیره نشده‌اند. اگر ادامه دهید، صف این مرورگر پاک می‌شود.</p></ConfirmDialog>}
+        </ToastContext.Provider>
+      </AuthContext.Provider>
+    </BrandingContext.Provider>
+  )
+}
+function LoadingScreen() {
+  return <main className="loading-screen" dir="rtl"><span className="spinner" /><p>در حال بررسی نشست مدیر…</p></main>
+}
+
+function ProtectedApp({ dark, setDark }: { dark: boolean; setDark: (value: boolean) => void }) {
+  return (
+    <AppShell dark={dark} setDark={setDark}>
+      <Suspense fallback={<PageLoading />}>
+        <Routes>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/employees" element={<EmployeesPage />} />
+          <Route path="/employees/new" element={<InterviewWizard />} />
+          <Route path="/employees/:employeeId/edit" element={<InterviewWizard />} />
+          <Route path="/master-data" element={<MasterDataPage />} />
+          <Route path="/data" element={<DataManagementPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/reports" element={<DashboardPage reportsMode />} />
+          <Route path="*" element={<main className="page"><h1>این صفحه پیدا نشد</h1><Link to="/">بازگشت به داشبورد</Link></main>} />
+        </Routes>
+      </Suspense>
+    </AppShell>
   )
 }
 
-function NotFound() {
-  return <main className="min-h-screen px-4 py-12 text-center"><h1>این صفحه پیدا نشد</h1><Link className="button button-primary mt-5" to="/">بازگشت به سامانه</Link></main>
+function PageLoading() {
+  return <div className="page-loading" role="status" aria-live="polite"><span className="spinner" /><span>در حال بارگذاری صفحه…</span></div>
+}
+
+const navigation = [
+  { to: '/', label: 'داشبورد', icon: LayoutDashboard, end: true },
+  { to: '/employees', label: 'کارکنان و مصاحبه‌ها', icon: Users, end: false },
+  { to: '/master-data', label: 'سرویس‌ها و اطلاعات پایه', icon: Activity, end: false },
+]
+
+function AppShell({ children, dark, setDark }: { children: ReactNode; dark: boolean; setDark: (value: boolean) => void }) {
+  const { session, signOut } = useAuth()
+  const { branding } = useBranding()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const location = useLocation()
+  const pageTitle = navigation.find((item) => item.end ? location.pathname === item.to : location.pathname.startsWith(item.to))?.label
+    ?? (location.pathname.startsWith('/data') ? 'خروجی و پشتیبان‌گیری' : location.pathname.startsWith('/settings') ? 'تنظیمات' : 'گزارش‌ها')
+
+  return (
+    <div className="app-shell" dir="rtl">
+      {menuOpen && <button className="mobile-scrim" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
+      <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
+        <div className="sidebar-brand"><span className="brand-mark"><Activity size={20} /></span><div><strong>{branding.application_name}</strong><small>{branding.organization_name || 'نیازسنجی سازمانی'}</small></div><button className="icon-button mobile-close" onClick={() => setMenuOpen(false)} aria-label="بستن منو"><X size={17} /></button></div>
+        <p className="nav-caption">مدیریت</p>
+        <nav className="side-nav" aria-label="منوی اصلی">
+          {navigation.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} onClick={() => setMenuOpen(false)}><Icon size={18} /><span>{label}</span></NavLink>)}
+          <NavLink to="/reports" onClick={() => setMenuOpen(false)}><Activity size={18} /><span>تحلیل و گزارش</span></NavLink>
+        </nav>
+        <p className="nav-caption nav-caption-spaced">داده‌ها</p>
+        <nav className="side-nav">
+          <NavLink to="/data" onClick={() => setMenuOpen(false)}><Users size={18} /><span>Excel و پشتیبان</span></NavLink>
+          <NavLink to="/settings" onClick={() => setMenuOpen(false)}><Activity size={18} /><span>تنظیمات برنامه</span></NavLink>
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="admin-avatar">{session?.email?.slice(0, 1).toUpperCase() ?? 'م'}</div>
+          <div className="admin-meta"><strong>مدیر سامانه</strong><span>{session?.email}</span></div>
+          <button className="icon-button" onClick={() => void signOut()} aria-label="خروج از حساب"><LogOut size={17} /></button>
+        </div>
+      </aside>
+      <div className="main-column">
+        <header className="app-header">
+          <button className="icon-button mobile-menu" onClick={() => setMenuOpen(true)} aria-label="بازکردن منو"><Menu size={19} /></button>
+          <div><p className="breadcrumb">سامانه نیازسنجی <span>/</span> {pageTitle}</p><h1>{pageTitle}</h1></div>
+          <button className="icon-button theme-toggle" type="button" onClick={() => setDark(!dark)} aria-label={dark ? 'حالت روشن' : 'حالت تاریک'}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
+        </header>
+        <main className="page-content">{children}</main>
+      </div>
+    </div>
+  )
 }

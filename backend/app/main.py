@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
+from backend.app.api.domain_routes import router as domain_router
+from backend.app.api.reports_routes import router as reports_router
 from backend.app.api.routes import router
 
 app = FastAPI(
@@ -13,6 +15,8 @@ app = FastAPI(
 )
 
 app.include_router(router)
+app.include_router(domain_router)
+app.include_router(reports_router)
 
 try:
     app.frontend("/", directory="frontend/dist", fallback="index.html")

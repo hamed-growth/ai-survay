@@ -16,6 +16,7 @@ class FakeResponse:
     def __init__(self, status_code: int, payload: Any) -> None:
         self.status_code = status_code
         self.payload = payload
+        self.content = b"" if payload is None else b"{}"
 
     def json(self) -> Any:
         return self.payload
@@ -32,8 +33,17 @@ class FakeAsyncClient:
     async def __aexit__(self, *_: Any) -> None:
         return None
 
-    async def get(self, url: str, headers: dict[str, str], params: dict[str, str] | None = None):
-        self.calls.append({"url": url, "headers": headers, "params": params})
+    async def request(
+        self,
+        method: str,
+        url: str,
+        headers: dict[str, str],
+        params: dict[str, str] | None = None,
+        json: Any = None,
+    ):
+        self.calls.append(
+            {"method": method, "url": url, "headers": headers, "params": params, "json": json}
+        )
         return self.handler(url, headers, params)
 
 
@@ -69,7 +79,9 @@ async def test_admin_session_is_verified_with_auth_and_rls(monkeypatch) -> None:
     assert admin == {"user_id": ADMIN_ID, "email": "manager@example.test"}
     assert len(calls) == 2
     assert all(call["headers"]["apikey"] == "sb_publishable_test" for call in calls)
-    assert all(call["headers"]["Authorization"] == "Bearer synthetic-access-token" for call in calls)
+    assert all(
+        call["headers"]["Authorization"] == "Bearer synthetic-access-token" for call in calls
+    )
 
 
 @pytest.mark.asyncio

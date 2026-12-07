@@ -28,6 +28,28 @@ async def test_auth_endpoint_requires_a_bearer_token() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("GET", "/api/dashboard", None),
+        ("GET", "/api/exports/excel", None),
+        ("GET", "/api/backup/json", None),
+        ("POST", "/api/backup/validate", {"schema_version": 1, "tables": {}}),
+        ("POST", "/api/backup/restore", {"confirm_phrase": "RESTORE", "backup": {}}),
+    ],
+)
+async def test_sensitive_routes_require_admin_auth(
+    method: str, path: str, body: dict[str, object] | None
+) -> None:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.request(method, path, json=body)
+
+    assert response.status_code == 401
+
+
+@pytest.mark.asyncio
 async def test_frontend_deep_link_uses_spa_fallback() -> None:
     from pathlib import Path
 

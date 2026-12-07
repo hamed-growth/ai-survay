@@ -1,14 +1,43 @@
 # مستند API
 
-FastAPI مسیرهای پایه در `/api` ارائه می‌کند. مستند تعاملی محلی: `/api/docs`.
+Backend با FastAPI در `/api` ارائه می‌شود. مستند تعاملی محلی در `/api/docs` است. به‌جز Health Check و نمونه Excel Phase 0، همه مسیرها به توکن Bearer مدیر و RLS نیاز دارند.
 
-## Phase 0
+## سلامت و نشست
 
-- `GET /api/health`: عمومی؛ فقط `{"status":"ok"}`، بدون نشانی دیتابیس یا جزئیات محیط.
-- `GET /api/auth/me`: نیازمند Bearer JWT؛ بازگرداندن شناسه/ایمیل مدیر پس از احراز.
-- `GET /api/supabase/check`: نیازمند JWT مدیر؛ احراز Auth و خواندن `app_settings` تحت RLS.
-- `GET /api/phase0/sample.xlsx`: داده فرضی؛ فقط با `ENABLE_PHASE0_ROUTES=true` و خارج از production.
+| روش | مسیر | شرح |
+|---|---|---|
+| GET | `/api/health` | عمومی؛ فقط `{"status":"ok"}` |
+| GET | `/api/auth/me` | اعتبارسنجی JWT و allowlist مدیر |
+| GET | `/api/supabase/check` | آزمون Auth، allowlist و خواندن `app_settings` از مسیر RLS |
+| GET | `/api/phase0/sample.xlsx` | داده فرضی؛ فقط با `ENABLE_PHASE0_ROUTES=true` و غیر Production |
 
-## API نهایی برنامه
+## اطلاعات پایه و کارکنان
 
-مسیرهای کارمند، مصاحبه، catalog، analytics، reports، Excel، JSON backup و settings هم‌زمان با پیاده‌سازی هر فاز به این سند اضافه خواهند شد. تمام عملیات داده حساس پشت JWT و RLS هستند. تغییر مصاحبه با `version` انجام می‌شود تا تعارض همگام‌سازی بی‌صدا بازنویسی نشود.
+- `GET /api/reference` اطلاعات واحدها، عنوان شغلی، دسته‌بندی، سرویس، قابلیت، اشتراک و کاربرد را برمی‌گرداند؛ شامل گزینه‌های غیرفعال برای نمایش پاسخ‌های پیشین.
+- `GET /api/employees?q=&department_id=&status=&limit=&offset=` فهرست را صفحه‌بندی می‌کند؛ پیش‌فرض 50 و حداکثر 200 ردیف در هر صفحه. برای رعایت `max_rows=1000` از صفحه‌بندی PostgREST در سمت Backend استفاده می‌شود.
+- `POST /api/employees` با `full_name`, `department_id?`, `job_title_id?`، RPC تراکنشی `create_employee_with_interview` را صدا می‌زند و کارمند و یک مصاحبه پیش‌نویس را اتمی ایجاد می‌کند.
+- `GET /api/employees/{id}` جزئیات کارمند؛ `PATCH` ویرایش؛ `DELETE ?confirm=true` حذف کارمند، مصاحبه و پاسخ‌های وابسته طبق FK آبشاری.
+- `POST /api/master/{resource}` و `PATCH /api/master/{resource}/{id}` برای CRUD کاتالوگ. منابع: `departments`, `job-titles`, `categories`, `services`, `features`, `plans`, `purposes`.
+- `DELETE /api/master/{resource}/{id}` اطلاعات را حذف فیزیکی نمی‌کند؛ رکورد را غیرفعال می‌کند تا پاسخ‌های قدیمی محفوظ بمانند.
+
+## مصاحبه
+
+- `GET /api/employees/{id}/interview` مصاحبه و پاسخ‌های سرویس/قابلیت/کاربرد را می‌دهد.
+- `PUT /api/employees/{id}/interview` پیش‌نویس یا مصاحبه تکمیل‌شده را با نسخه مورد انتظار و به‌صورت اتمی ذخیره می‌کند. پاسخ شامل `expected_version`, اطلاعات کارمند، `confirmed_no_ai_need`, `status`, `services[]` و `features[]`/`purposes[]` است. هر feature و purpose دارای `intent=used|needed` است.
+- اختلاف نسخه با `409` پاسخ داده می‌شود و مرورگر نباید تغییر دستگاه دیگر را بی‌صدا بازنویسی کند.
+- `DELETE /api/employees/{id}/interview?confirm=true` فقط مصاحبه و پاسخ‌هایش را حذف می‌کند؛ کارمند باقی می‌ماند.
+
+## داشبورد و تنظیمات
+
+- `GET /api/dashboard` از فیلترهای `department_id`, `job_title_id`, `service_id`, `usage_type`, `current_plan_id`, `requested_plan_id`, `status`, `date_from`, `date_to`, `q` پشتیبانی می‌کند.
+- متریک‌های تصمیم خرید فقط از مصاحبه تکمیل‌شده محاسبه می‌شوند؛ درصد متقاضیان پولی مخرج مصاحبه‌های تکمیل‌شده فیلترشده را دارد. هزینه نامشخص `null` است و ارزها به‌صورت جدا نگه داشته می‌شوند.
+- `GET /api/settings` تنظیمات سراسری را می‌خواند؛ `PUT /api/settings/application` با `application_name`, `organization_name`, `description` آن را به‌روزرسانی می‌کند.
+
+## Excel و JSON
+
+- `GET /api/exports/excel` خروجی هشت Sheet را می‌سازد. پارامترهای فیلتر داشبورد به‌علاوه `employee_id` برای خروجی تک‌کارمند را می‌پذیرد.
+- `GET /api/backup/json` همه جدول‌های داده‌ای را با `schema_version` و زمان تولید خروجی می‌دهد.
+- `POST /api/backup/validate` ساختار، کلیدها، شناسه‌ها و روابط Foreign Key/سرویس را قبل از تغییر داده بررسی می‌کند. Frontend درخواست را با `Content-Encoding: gzip` می‌فرستد؛ حجم خام Backup حداکثر ۲۰ MiB و درخواست فشرده حداکثر ۴ MiB است تا با حد پیش‌فرض Function Vercel سازگار بماند.
+- `POST /api/backup/restore` بدنه `{ "backup": {...}, "confirm_phrase": "RESTORE" }` می‌گیرد. بازیابی کامل و تراکنشی است و داده‌های فعلی را جایگزین می‌کند؛ ادغام جزئی پشتیبانی نمی‌شود.
+
+در هیچ مسیر خروجی، داده پایگاه داده پس از ساخت فایل تغییر یا حذف نمی‌شود. اطلاعات مجاز مدیران (`admin_users`) در فایل Backup برنامه قرار نمی‌گیرد و Restore آن allowlist را تغییر نمی‌دهد.

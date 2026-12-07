@@ -48,7 +48,7 @@ create policy "only allowed admin manages global settings"
     with check ((select private.is_admin()));
 
 insert into public.app_settings (key, value)
-values ('application', '{"name":"سامانه نیازسنجی هوش مصنوعی","schema_version":1}'::jsonb)
+values ('application', '{"application_name":"همیار هوش","organization_name":"","description":"","schema_version":1}'::jsonb)
 on conflict (key) do nothing;
 
 create or replace function public.touch_updated_at()
@@ -57,6 +57,9 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+    if coalesce(current_setting('app.restore_mode', true), '') = 'on' then
+        return new;
+    end if;
     new.updated_at = now();
     return new;
 end;

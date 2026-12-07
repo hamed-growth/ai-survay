@@ -1,33 +1,46 @@
 # وضعیت پیشرفت
 
-## جمع‌بندی
+## مبنای گزارش
 
-- تاریخ شروع: 2026-12-07
-- فاز جاری: Phase 1 — Foundation (Phase 0 در انتظار دروازه‌های خارجی)
-- پیشرفت Phase 0: 80٪ (نمونه محلی ساخته و تست‌های محلی موفق؛ اتصال زنده و deploy بیرونی در انتظار حساب‌ها)
-- پیشرفت Phase 1: 0٪
-- پیشرفت کل: 6.4٪ براساس وزن‌های ROADMAP
-- داده واقعی کارمند: استفاده نشده
-- Supabase/Vercel/GitHub خارجی: هنوز متصل نشده‌اند
+- تاریخ آخرین بازبینی: 2026-12-07
+- پیشرفت براساس معیارهای پذیرش هر فاز و وزن‌های `ROADMAP.md` محاسبه می‌شود، نه شمار فایل‌ها.
+- پیشرفت کد محلی با تأیید عملکرد روی سرویس خارجی یکی نیست؛ Supabase، GitHub و Vercel هنوز به حساب مالک وصل نشده‌اند.
+- هیچ داده واقعی کارمند یا اطلاعات ورود در توسعه استفاده نشده است.
 
-## معیارهای Phase 0
+## وضعیت فازها
 
-- [x] ساختار پروژه و مستندات اولیه
-- [x] Frontend Vite: install, typecheck, build, lint
-- [x] FastAPI: API tests
-- [ ] Supabase Auth واقعی (نیازمند پروژه و حساب مدیر)
-- [ ] اتصال و RLS واقعی (نیازمند Supabase CLI/Docker یا پروژه متصل)
-- [x] Environment variable handling پایه
-- [x] Excel آزمایشی و دانلود معتبر
-- [x] Frontend history routing محلی
-- [x] Build Script یکپارچه و تست محلی FastAPI + Vite
-- [ ] Vercel CLI build/deployment check (نیازمند CLI/حساب)
-- [x] گزارش نتایج محلی و اقدام مالک
+| فاز | وزن | پیشرفت | وضعیت و دروازه باقی‌مانده |
+|---|---:|---:|---|
+| Phase 0 — آزمون عملی استقرار | 8٪ | 75٪ | نمونه React/FastAPI، API، فایل آزمایشی، تنظیم محیطی و SPA محلی آزموده شدند؛ Supabase زنده و Deploy واقعی اجرا نشده‌اند. |
+| Phase 1 — Foundation | 12٪ | 75٪ | اسکلت نهایی، Design System، Auth مدیریتی، تنظیمات، Migration و CI تعریف شده‌اند؛ ورود واقعی و اجرای CI در GitHub تأیید نشده است. |
+| Phase 2 — Database & Master Data | 14٪ | 65٪ | ERD، Migration، Seed، CRUD، قیود و سیاست‌های RLS نوشته شده‌اند؛ Migration و pgTAP روی PostgreSQL/Supabase زنده اجرا نشده‌اند. |
+| Phase 3 — Wizard & Employee Management | 22٪ | 75٪ | فرم مرحله‌ای، ذخیره نسخه‌دار، صف محلی، کنترل تعارض، CRUD و ویرایش نوشته شده‌اند؛ آزمون یکپارچه با Supabase و بازبینی دیداری مرورگر انجام نشده است. |
+| Phase 4 — Dashboard & Analytics | 14٪ | 80٪ | KPIها، نمودارها، فیلترها و منطق خرید/ارتقا/تأمین پیاده‌سازی و منطق تحلیلی Unit Test شده است؛ داده زنده در دسترس نیست. |
+| Phase 5 — Excel & JSON Backup | 10٪ | 75٪ | هشت Sheet، خروجی فیلترشده، محافظت Formula Injection، Backup نسخه‌دار، اعتبارسنجی و RPC بازیابی پیاده شده‌اند؛ بازیابی واقعی روی DB اجرا نشده است. |
+| Phase 6 — Quality Assurance & Security | 12٪ | 45٪ | Lint، Type Check، Build، تست Backend/API و بررسی ایستای SQL اجرا شده‌اند؛ RLS/pgTAP زنده، E2E، بررسی دیداری Responsive و تست بار کامل باقی است. |
+| Phase 7 — Documentation & Deployment | 8٪ | 70٪ | راهنمای محلی، انتشار، تنظیم GitHub/Vercel، محدودیت‌ها و فایل‌های پیکربندی آماده‌اند؛ Remote GitHub و پروژه Vercel ساخته یا منتشر نشده‌اند. |
 
-## تست‌های آخرین اجرای Phase 0
+**پیشرفت کل وزنی: 70.3٪** (جمع وزن هر فاز ضرب‌در پیشرفت ثبت‌شده همان فاز).
 
-- Frontend: `npm run lint`, `npm run typecheck`, `npm run build` — موفق.
-- Backend: `pytest -q` — 5 passed, 1 skipped پیش از افزودن Supabase mock tests؛ להר اجرا به‌روزرسانی می‌شود.
-- Ruff: موفق.
-- Supabase live: skip/pending؛ هیچ access token یا پروژه‌ای در محیط نبود.
-- Vercel live deploy: انجام نشده؛ اتصال حساب در دسترس نبود.
+## تکمیل‌شده
+
+- React، TypeScript، Vite، Tailwind CSS، فونت فارسی Vazirmatn و FastAPI.
+- ورود Supabase Auth بدون ثبت‌نام عمومی در تنظیمات نمونه؛ Backend درخواست‌های داده را با JWT مدیر و RLS می‌فرستد.
+- Endpoint سلامت عمومی بدون داده حساس و Routeهای محافظت‌شده.
+- Migrationهای جداول، Foreign Key مرکب، محدودیت یک مصاحبه برای هر کارمند، RPCهای تراکنشی و Seed فرضی.
+- صفحه ورود، داشبورد و گزارش، کارکنان، Wizard، اطلاعات پایه، مدیریت خروجی/پشتیبان و تنظیمات.
+- Wizard با ناوبری مستقیم، ذخیره خودکار، نمایش وضعیت، صف موقت `sessionStorage`، نسخه‌گذاری، تعارض چنددستگاهی، افزودن سریع داده و تأیید حذف پاسخ.
+- KPI و نمودار با فیلترها؛ تصمیم خرید فقط از مصاحبه تکمیل‌شده.
+- Excel راست‌چین با ۸ Sheet؛ JSON نسخه ۱؛ پیش‌اعتبارسنجی و تأیید چندمرحله‌ای Restore کامل.
+- CI GitHub و تنظیمات Build برای Vercel.
+- تست‌های Unit و API محلی، TypeScript، ESLint، Ruff و Build در آخرین اجرای ثبت‌شده.
+
+## وابستگی‌ها و موارد باز
+
+- اتصال به Supabase آزمایشی، ساخت کاربر مدیر و ثبت UUID مدیر در `admin_users`.
+- اجرای واقعی Migrationها، بررسی Auth، RLS/pgTAP و Restore تراکنشی.
+- ایجاد Repository خصوصی GitHub و اتصال آن به Vercel؛ اجرای Build و Deploy واقعی.
+- بازبینی دیداری صفحه‌ها در موبایل و دسکتاپ و تست E2E با حساب مدیر آزمایشی.
+- قبل از اطلاعات کارکنان واقعی: بررسی مجوز شرکت، قرارداد/حریم خصوصی، میزبانی مجاز و سیاست Backup.
+
+جزئیات آخرین خروجی ابزارها در [TEST_REPORT.md](TEST_REPORT.md) و مراحل اقدام مالک در [DEPLOYMENT.md](DEPLOYMENT.md) است.

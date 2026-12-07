@@ -12,4 +12,14 @@ export default defineConfig({
       '/api': 'http://127.0.0.1:8000',
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/\/node_modules\/(d3-|internmap)/.test(id)) return 'chart-vendor'
+          if (id.includes('/node_modules/recharts/')) return 'charts'
+        },
+      },
+    },
+  },
 })
