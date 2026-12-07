@@ -1,0 +1,29 @@
+[project]
+name = "ai-needs-survey"
+version = "0.1.0"
+description = "Persian RTL employee AI needs survey"
+requires-python = ">=3.12,<3.15"
+
+[tool.vercel]
+entrypoint = "server:app"
+
+[tool.vercel.scripts]
+build = "python build.py"
+
+[tool.vercel.fastapi.static]
+exclude = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = [
+  "integration: requires a live Supabase project and test admin credentials",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

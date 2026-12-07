@@ -1,0 +1,38 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+frontend/.env.local
+frontend/.env.*.local
+
+# JavaScript
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+*.tsbuildinfo
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Supabase local state and Vercel link metadata
+supabase/.temp/
+.vercel/
+
+# Generated exports and local databases
+exports/
+*.sqlite3
+*.db
