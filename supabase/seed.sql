@@ -71,6 +71,18 @@ on conflict (slug) do update set category_id = excluded.category_id, name_fa = e
     name_en = excluded.name_en, website_url = excluded.website_url,
     features_applicable = excluded.features_applicable;
 
+-- Local, same-origin brand marks keep the catalog independent of third-party image hosts.
+-- Existing administrator-supplied URLs are preserved; the six unavailable marks use UI initials.
+update public.ai_services
+set logo_url = '/logos/' || slug || '.svg'
+where slug in (
+    'chatgpt', 'claude', 'gemini', 'grok', 'deepseek', 'microsoft-copilot', 'meta-ai',
+    'mistral-le-chat', 'qwen', 'poe', 'github-copilot', 'cursor', 'windsurf', 'replit', 'v0',
+    'lovable', 'amazon-q-developer', 'perplexity', 'notebooklm', 'notion-ai', 'midjourney',
+    'adobe-firefly', 'ideogram', 'freepik-ai', 'runway', 'kling-ai', 'elevenlabs', 'suno', 'udio'
+)
+and logo_url is null;
+
 insert into public.usage_purposes (name_fa, name_en, name_key) values
     ('برنامه‌نویسی','Programming','programming'), ('طراحی و توسعه سایت','Web design and development','web-development'),
     ('توسعه نرم‌افزار','Software development','software-development'), ('رفع باگ','Debugging','debugging'),

@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import zlib
+from collections import Counter
 from datetime import UTC, date, datetime
 from io import BytesIO
 from typing import Any
@@ -107,8 +108,10 @@ async def _read_backup_request(request: Request) -> dict[str, Any]:
 
 
 def _row(sheet: Any, values: list[Any]) -> None:
-    cells = sheet.max_row + 1
     sheet.append([None] * len(values))
+    # Worksheet.append advances _current_row in O(1); max_row scans populated cells and
+    # recalculating it for every exported row makes large workbooks quadratic.
+    cells = sheet._current_row
     for column, value in enumerate(values, start=1):
         cell = sheet.cell(row=cells, column=column)
         if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -309,11 +312,14 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
     for row in rows:
         employee = row["employee"]
         distinct[str(employee["id"])] = row
+    employee_service_counts = Counter(
+        str(row["employee"]["id"]) for row in rows if row["answer"]
+    )
+    plans_by_id = {
+        str(plan["id"]): plan for plan in snapshot.get("ai_plans", []) if plan.get("id") is not None
+    }
     for employee_id, row in distinct.items():
         employee, interview = row["employee"], row["interview"] or {}
-        employee_services = [
-            item for item in rows if str(item["employee"]["id"]) == employee_id and item["answer"]
-        ]
         _row(
             employees_sheet,
             [
@@ -322,7 +328,7 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
                 row["department"].get("name"),
                 row["job_title"].get("name"),
                 interview.get("status", "بدون مصاحبه"),
-                len(employee_services),
+                employee_service_counts[employee_id],
                 employee.get("created_at"),
                 employee.get("updated_at"),
             ],
@@ -397,15 +403,7 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
                     service_name,
                     answer["current_plan"].get("name_fa") or answer.get("current_plan_other"),
                     answer["requested_plan"].get("name_fa") or answer.get("requested_plan_other"),
-                    _decision(
-                        answer,
-                        {
-                            key: value
-                            for key, value in (
-                                (str(p["id"]), p) for p in snapshot.get("ai_plans", [])
-                            )
-                        },
-                    ),
+                    _decision(answer, plans_by_id),
                     payer_names.get(answer.get("current_plan_payer"), ""),
                     funding_names.get(answer.get("company_funding_request"), ""),
                 ],
@@ -459,13 +457,7 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
                 payer_names.get(answer.get("current_plan_payer"), ""),
                 funding_names.get(answer.get("company_funding_request"), ""),
                 answer["requested_plan"].get("name_fa") or answer.get("requested_plan_other"),
-                _decision(
-                    answer,
-                    {
-                        key: value
-                        for key, value in ((str(p["id"]), p) for p in snapshot.get("ai_plans", []))
-                    },
-                ),
+                _decision(answer, plans_by_id),
             ],
         )
 

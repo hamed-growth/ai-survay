@@ -27,3 +27,18 @@ def test_security_headers_and_environment_example_do_not_publish_server_secrets(
     assert "VITE_SUPABASE_PUBLISHABLE_KEY=" in example
     assert "SUPABASE_SERVICE_ROLE_KEY=" not in example
     assert re.search(r"(?m)^SUPABASE_PUBLISHABLE_KEY=sb_publishable_REPLACE_ME$", example)
+
+
+def test_ci_runs_frontend_and_python_dependency_audits() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    development_requirements = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
+
+    assert "npm audit --audit-level=high" in workflow
+    assert "pip-audit" in workflow
+    assert "pip-audit>=2.10,<3.0" in development_requirements
+
+
+def test_ci_runs_the_vercel_packaging_build_script() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+    assert "run: python build.py" in workflow

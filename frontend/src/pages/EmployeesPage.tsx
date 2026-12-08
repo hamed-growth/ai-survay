@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Activity, CircleAlert, Plus, Search, Trash2, UserRound, Users } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { useAuth, useToast } from '../lib/contexts'
-import { apiRequest, type Employee, type ReferenceData } from '../lib/api'
+import { apiRequest, getReferenceData, type Employee, type ReferenceData } from '../lib/api'
 
 type EmployeeList = { items: Employee[]; count: number; limit: number; offset: number }
 const PAGE_SIZE = 50
 
 export function EmployeesPage() {
   const { session } = useAuth()
+  const sessionRef = useRef(session)
+  sessionRef.current = session
   const navigate = useNavigate()
   const notify = useToast()
   const [rows, setRows] = useState<Employee[]>([])
@@ -25,7 +27,8 @@ export function EmployeesPage() {
   const [creatingInterviewId, setCreatingInterviewId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!session) return
+    const token = sessionRef.current?.accessToken
+    if (!token) return
     setLoading(true)
     setError('')
     try {
@@ -35,8 +38,8 @@ export function EmployeesPage() {
       params.set('limit', String(PAGE_SIZE))
       params.set('offset', String(offset))
       const [list, ref] = await Promise.all([
-        apiRequest<EmployeeList>(`/api/employees?${params}`, session.accessToken),
-        apiRequest<ReferenceData>('/api/reference', session.accessToken),
+        apiRequest<EmployeeList>(`/api/employees?${params}`, token),
+        getReferenceData(token),
       ])
       setRows(list.items)
       setTotal(list.count)
@@ -44,7 +47,7 @@ export function EmployeesPage() {
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'فهرست کارکنان دریافت نشد.')
     } finally { setLoading(false) }
-  }, [session, query, statusFilter, offset])
+  }, [query, statusFilter, offset])
 
   useEffect(() => { void load() }, [load])
 

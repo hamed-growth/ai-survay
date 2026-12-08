@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, CircleAlert, Edit3, Plus, Search, ToggleLeft } from 'lucide-react'
 import { useAuth, useToast } from '../lib/contexts'
-import { apiRequest, type ReferenceData } from '../lib/api'
+import { apiRequest, getReferenceData, type ReferenceData } from '../lib/api'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { SearchableSelect } from '../components/ui/SearchableSelect'
 
 type Resource = keyof ReferenceData
 type EditorState = { resource: Resource; row: Record<string, unknown> | null }
@@ -52,6 +53,8 @@ const fields: Record<Resource, Array<{ key: string; label: string; type?: string
 
 export function MasterDataPage() {
   const { session } = useAuth()
+  const sessionRef = useRef(session)
+  sessionRef.current = session
   const notify = useToast()
   const [reference, setReference] = useState<ReferenceData | null>(null)
   const [selected, setSelected] = useState<Resource>('services')
@@ -61,14 +64,15 @@ export function MasterDataPage() {
   const [error, setError] = useState('')
   const [deactivateTarget, setDeactivateTarget] = useState<Record<string, unknown> | null>(null)
 
-  const load = useCallback(async () => {
-    if (!session) return
+  const load = useCallback(async (refresh = false) => {
+    const token = sessionRef.current?.accessToken
+    if (!token) return
     setLoading(true)
     setError('')
-    try { setReference(await apiRequest<ReferenceData>('/api/reference', session.accessToken)) }
+    try { setReference(await getReferenceData(token, refresh)) }
     catch (loadError) { setError(loadError instanceof Error ? loadError.message : 'اطلاعات پایه دریافت نشد.') }
     finally { setLoading(false) }
-  }, [session])
+  }, [])
   useEffect(() => { void load() }, [load])
 
   const selectedTab = tabs.find((tab) => tab.key === selected)!
@@ -81,6 +85,11 @@ export function MasterDataPage() {
     event.preventDefault()
     if (!session || !editor) return
     const formData = new FormData(event.currentTarget)
+    const missingChoice = fields[editor.resource].find((field) => field.type === 'select' && field.required && !formData.get(field.key))
+    if (missingChoice) {
+      notify(`برای «${missingChoice.label}» یک گزینه انتخاب کنید.`, 'error')
+      return
+    }
     const payload: Record<string, unknown> = {}
     for (const field of fields[editor.resource]) {
       const value = formData.get(field.key)
@@ -96,7 +105,7 @@ export function MasterDataPage() {
       })
       setEditor(null)
       notify(editor.row ? 'اطلاعات پایه ویرایش شد.' : 'گزینه جدید ثبت شد.')
-      await load()
+      await load(true)
     } catch (saveError) { notify(saveError instanceof Error ? saveError.message : 'ذخیره انجام نشد.', 'error') }
   }
 
@@ -110,7 +119,7 @@ export function MasterDataPage() {
       await apiRequest(`/api/master/${selectedTab.api}/${deactivateTarget.id}`, session.accessToken, { method: 'DELETE' })
       setDeactivateTarget(null)
       notify('گزینه غیرفعال شد و پاسخ‌های قبلی حفظ شدند.')
-      await load()
+      await load(true)
     } catch (removeError) { notify(removeError instanceof Error ? removeError.message : 'عملیات انجام نشد.', 'error') }
   }
 
@@ -122,7 +131,7 @@ export function MasterDataPage() {
         body: JSON.stringify({ is_active: true }),
       })
       notify('گزینه فعال شد.')
-      await load()
+      await load(true)
     } catch (activateError) {
       notify(activateError instanceof Error ? activateError.message : 'فعال‌سازی انجام نشد.', 'error')
     }
@@ -161,10 +170,11 @@ export function MasterDataPage() {
 
 function EditorDialog({ editor, reference, onClose, onSubmit }: { editor: EditorState; reference: ReferenceData | null; onClose: () => void; onSubmit: (event: React.FormEvent<HTMLFormElement>) => void }) {
   const tab = tabs.find((item) => item.key === editor.resource)!
+  const [selectValues, setSelectValues] = useState<Record<string, string>>(() => Object.fromEntries(fields[editor.resource].filter((field) => field.type === 'select').map((field) => [field.key, String(editor.row?.[field.key] ?? '')])))
   const choices = (key: string) => {
     if (key === 'category_id') return (reference?.categories ?? []).map((row) => [String(row.id), String(row.name_fa)])
     if (key === 'service_id') return (reference?.services ?? []).map((row) => [String(row.id), String(row.name_fa)])
     return []
   }
-  return <div className="dialog-backdrop"><section className="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title"><header><div><h2 id="editor-title">{editor.row ? `ویرایش ${tab.label}` : `افزودن ${tab.label}`}</h2><p>فهرست از پایگاه داده مدیریت می‌شود.</p></div><button className="icon-button" onClick={onClose} aria-label="بستن">×</button></header><form onSubmit={onSubmit}><div className="editor-grid">{fields[editor.resource].map((field) => <label className="field-label" key={field.key}>{field.label}{field.type === 'select' ? <select className="field-input" name={field.key} required={field.required} defaultValue={String(editor.row?.[field.key] ?? '')}><option value="">انتخاب کنید</option>{(field.options ?? choices(field.key)).map(([value, name]) => <option value={value} key={value}>{name}</option>)}</select> : field.type === 'checkbox' ? <input className="field-checkbox" type="checkbox" name={field.key} defaultChecked={Boolean(editor.row?.[field.key] ?? true)} /> : <input className="field-input" type={field.type ?? 'text'} name={field.key} required={field.required} defaultValue={String(editor.row?.[field.key] ?? '')} step={field.type === 'number' ? 'any' : undefined} />}</label>)}</div>{editor.row && <label className="toggle-field"><input name="is_active" type="checkbox" defaultChecked={Boolean(editor.row.is_active)} /> گزینه فعال باشد</label>}<footer><button className="button button-secondary" type="button" onClick={onClose}>انصراف</button><button className="button button-primary" type="submit"><Check size={16} /> ذخیره</button></footer></form></section></div>
+  return <div className="dialog-backdrop"><section className="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title"><header><div><h2 id="editor-title">{editor.row ? `ویرایش ${tab.label}` : `افزودن ${tab.label}`}</h2><p>فهرست از پایگاه داده مدیریت می‌شود.</p></div><button className="icon-button" onClick={onClose} aria-label="بستن">×</button></header><form onSubmit={onSubmit}><div className="editor-grid">{fields[editor.resource].map((field) => <label className="field-label" key={field.key}>{field.label}{field.type === 'select' ? <SearchableSelect label={field.label} name={field.key} placeholder="انتخاب کنید" value={selectValues[field.key] ?? ''} options={[[ '', 'انتخاب کنید' ], ...(field.options ?? choices(field.key)).map(([value, name]) => [value, name] as [string, string])]} onChange={(value) => setSelectValues((current) => ({ ...current, [field.key]: value }))} /> : field.type === 'checkbox' ? <input className="field-checkbox" type="checkbox" name={field.key} defaultChecked={Boolean(editor.row?.[field.key] ?? true)} /> : <input className="field-input" type={field.type ?? 'text'} name={field.key} required={field.required} defaultValue={String(editor.row?.[field.key] ?? '')} step={field.type === 'number' ? 'any' : undefined} />}</label>)}</div>{editor.row && <label className="toggle-field"><input name="is_active" type="checkbox" defaultChecked={Boolean(editor.row.is_active)} /> گزینه فعال باشد</label>}<footer><button className="button button-secondary" type="button" onClick={onClose}>انصراف</button><button className="button button-primary" type="submit"><Check size={16} /> ذخیره</button></footer></form></section></div>
 }

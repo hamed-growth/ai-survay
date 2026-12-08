@@ -9,7 +9,7 @@
 
 ## انتشار
 
-Vercel یک FastAPI Function را اجرا می‌کند و Vite در زمان Build داخل `frontend/dist` تولید می‌شود. FastAPI `app.frontend()` برای مسیرهای فرانت‌اند استفاده می‌کند؛ فایل‌های ایستا روی CDN و API در مسیر `/api` می‌ماند. نسخه Python روی 3.14 تثبیت شده است؛ Vercel فعلاً 3.12 تا 3.14 را مستند کرده است.
+Vercel یک FastAPI Function را اجرا می‌کند و Vite در Build Command تعریف‌شده در `pyproject.toml` داخل `frontend/dist` تولید می‌شود. FastAPI `app.frontend()` برای مسیرهای فرانت‌اند استفاده می‌کند؛ فایل‌های ایستا از CDN و API از همان Function ارائه می‌شوند. Python روی 3.14 تثبیت شده است؛ فهرست رسمی نسخه‌های Runtime بررسی‌شده 3.12 تا 3.14 را نشان می‌دهد. Python روی Vercel از اکتبر 2026 GA اعلام شده، اما Build واقعی این پروژه هنوز به اتصال حساب/Project Settings وابسته است. [Python Runtime](https://vercel.com/docs/functions/runtimes/python) · [FastAPI on Vercel](https://vercel.com/docs/frameworks/backend/fastapi) · [اعلام GA](https://vercel.com/changelog/python-on-vercel-is-now-generally-available).
 
 ## احراز هویت و RLS
 
@@ -39,4 +39,4 @@ Vercel هدرهای `X-Content-Type-Options`، `X-Frame-Options`، `Referrer-Pol
 
 `app.frontend("/", directory="frontend/dist", fallback="index.html")` پس از ساخت Vite ثبت می‌شود. در Vercel، API به FastAPI Function می‌رود و فایل‌های Frontend می‌توانند از CDN ارائه شوند. برای fallback `index.html`، درخواست navigation باید `GET/HEAD`، بدون پسوند در بخش آخر URL و دارای `Accept: text/html` باشد. این رفتار در محیط محلی آزمایش شده؛ Deploy واقعی هنوز نداریم. تنظیمات رسمی: [FastAPI on Vercel](https://vercel.com/docs/frameworks/backend/fastapi).
 
-تصاویر لوگو از URLهای HTTPS تنظیم‌شده در اطلاعات پایه خوانده می‌شوند؛ CSP تصاویر HTTPS را اجازه می‌دهد. اسکریپت و API همچنان به مبدأ خود برنامه و دامنه Supabase محدود هستند.
+۲۹ سرویس اولیه لوگوی محلی هم‌مبدأ دارند و در صورت نبودن یا خراب بودن تصویر، حرف اختصاری نمایش داده می‌شود. URL سفارشی مدیر می‌تواند HTTPS باشد؛ Seed فقط فیلد خالی را پر می‌کند. CSP تصاویر HTTPS را برای URLهای دستی مجاز می‌داند. اسکریپت و API همچنان به مبدأ خود برنامه و دامنه Supabase محدود هستند. منبع و محدودیت نشان‌ها در [ASSET_ATTRIBUTION.md](ASSET_ATTRIBUTION.md) آمده است.

@@ -37,12 +37,14 @@ alter table public.app_settings enable row level security;
 
 revoke all on table public.admin_users from anon, authenticated;
 grant select on table public.admin_users to authenticated;
+drop policy if exists "admin can read own allowlist row" on public.admin_users;
 create policy "admin can read own allowlist row"
     on public.admin_users for select to authenticated
     using ((select auth.uid()) = user_id);
 
 revoke all on table public.app_settings from anon, authenticated;
 grant select, insert, update, delete on table public.app_settings to authenticated;
+drop policy if exists "only allowed admin manages global settings" on public.app_settings;
 create policy "only allowed admin manages global settings"
     on public.app_settings for all to authenticated
     using ((select private.is_admin()))
@@ -66,6 +68,7 @@ begin
 end;
 $$;
 
+drop trigger if exists app_settings_touch_updated_at on public.app_settings;
 create trigger app_settings_touch_updated_at
     before update on public.app_settings
     for each row execute function public.touch_updated_at();

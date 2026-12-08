@@ -144,6 +144,34 @@ def test_excel_separates_personal_funding_from_subscription_purchase_decision() 
     assert "تأمین هزینه اشتراک شخصی" in statistics
 
 
+def test_employee_sheet_counts_each_answered_service_once() -> None:
+    snapshot = empty_snapshot()
+    employee_id, interview_id = str(uuid4()), str(uuid4())
+    service_ids = [str(uuid4()), str(uuid4())]
+    snapshot["employees"] = [{"id": employee_id, "full_name": "کارمند فرضی"}]
+    snapshot["interviews"] = [
+        {"id": interview_id, "employee_id": employee_id, "status": "completed"}
+    ]
+    snapshot["ai_services"] = [
+        {"id": service_id, "name_fa": f"سرویس {index + 1}"}
+        for index, service_id in enumerate(service_ids)
+    ]
+    snapshot["interview_ai_services"] = [
+        {
+            "id": str(uuid4()),
+            "interview_id": interview_id,
+            "service_id": service_id,
+            "usage_type": "work_only",
+            "future_need_status": "not_needed",
+        }
+        for service_id in service_ids
+    ]
+
+    workbook = load_workbook(build_excel(snapshot))
+
+    assert workbook["Employees"]["F2"].value == 2
+
+
 def test_backup_validator_rejects_cross_service_plan_and_duplicate_employee_interview() -> None:
     category_id, service_a, service_b, plan_b = [str(uuid4()) for _ in range(4)]
     employee_id, interview_id, answer_id = [str(uuid4()) for _ in range(3)]

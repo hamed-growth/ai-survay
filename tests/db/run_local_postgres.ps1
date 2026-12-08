@@ -56,9 +56,11 @@ grant execute on function auth.uid() to authenticated;
     [System.IO.File]::WriteAllText($bootstrapPath, $bootstrap, [System.Text.UTF8Encoding]::new($false))
 
     $psqlArgs = @('-X', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1', '-p', "$port", '-U', 'postgres', '-d', 'postgres')
+    $foundationMigration = Join-Path $repoRoot 'supabase\migrations\202612070001_phase0_admin_settings.sql'
     $schemaFiles = @(
         $bootstrapPath,
-        (Join-Path $repoRoot 'supabase\migrations\202612070001_phase0_admin_settings.sql'),
+        $foundationMigration,
+        $foundationMigration,
         (Join-Path $repoRoot 'supabase\migrations\202612070002_domain_schema.sql'),
         (Join-Path $repoRoot 'supabase\seed.sql')
     )
@@ -68,6 +70,7 @@ grant execute on function auth.uid() to authenticated;
     foreach ($file in $schemaFiles) { $schemaArgs.Add('-f'); $schemaArgs.Add($file) }
     & $psql @schemaArgs
     if ($LASTEXITCODE -ne 0) { throw "Migration or Seed execution failed with exit code $LASTEXITCODE" }
+    Write-Output 'Foundation migration applied twice successfully.'
 
     $testFiles = @(Get-ChildItem (Join-Path $repoRoot 'supabase\tests') -Filter '*.test.sql' | Sort-Object Name)
     $testArgs = [System.Collections.Generic.List[string]]::new()
@@ -89,6 +92,18 @@ grant execute on function auth.uid() to authenticated;
     if ($LASTEXITCODE -ne 0) { throw 'Could not verify Seed row counts' }
     if ($seedCounts.Trim() -ne '35|41|35') { throw "Unexpected Seed counts (services|features|plans): $seedCounts" }
     Write-Output "Seed counts (services|features|plans): $($seedCounts.Trim())"
+    $logoCount = & $psql @psqlArgs -Atc "select count(*) from public.ai_services where logo_url like '/logos/%'"
+    if ($LASTEXITCODE -ne 0) { throw 'Could not verify seeded local logo count' }
+    if ($logoCount.Trim() -ne '29') { throw "Unexpected local logo count (expected 29): $logoCount" }
+    Write-Output "Seeded same-origin local service logos: $($logoCount.Trim())/35"
+    & $psql @psqlArgs -q -c "update public.ai_services set logo_url = '/logos/owner-custom.svg' where slug = 'chatgpt'"
+    if ($LASTEXITCODE -ne 0) { throw 'Could not set a temporary administrator logo URL' }
+    & $psql @psqlArgs -q -f (Join-Path $repoRoot 'supabase\seed.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Could not verify idempotent Seed behavior' }
+    $preservedLogo = & $psql @psqlArgs -Atc "select logo_url from public.ai_services where slug = 'chatgpt'"
+    if ($LASTEXITCODE -ne 0) { throw 'Could not verify administrator logo URL preservation' }
+    if ($preservedLogo.Trim() -ne '/logos/owner-custom.svg') { throw "Seed overwrote an administrator logo URL: $preservedLogo" }
+    Write-Output 'Seed rerun preserves an administrator-supplied logo URL.'
 } finally {
     if ($started) {
         & $pgCtl --pgdata $clusterRoot --mode fast stop

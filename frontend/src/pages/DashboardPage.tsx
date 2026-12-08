@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowDownToLine, CircleAlert, RefreshCw, Users, UserRoundCheck, UserRoundX, WandSparkles } from 'lucide-react'
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer,
@@ -6,7 +6,8 @@ import {
 } from 'recharts'
 import { Link } from 'react-router-dom'
 import { useAuth, useToast } from '../lib/contexts'
-import { apiRequest, type ReferenceData } from '../lib/api'
+import { SearchableSelect } from '../components/ui/SearchableSelect'
+import { apiRequest, getReferenceData, type ReferenceData } from '../lib/api'
 
 type DashboardReport = {
   filters: Record<string, unknown>
@@ -33,6 +34,8 @@ const emptyReference: ReferenceData = {
 
 export function DashboardPage({ reportsMode = false }: { reportsMode?: boolean }) {
   const { session } = useAuth()
+  const sessionRef = useRef(session)
+  sessionRef.current = session
   const notify = useToast()
   const [reference, setReference] = useState<ReferenceData>(emptyReference)
   const [report, setReport] = useState<DashboardReport | null>(null)
@@ -51,20 +54,21 @@ export function DashboardPage({ reportsMode = false }: { reportsMode?: boolean }
   }, [applied])
 
   const load = useCallback(async () => {
-    if (!session) return
+    const token = sessionRef.current?.accessToken
+    if (!token) return
     setLoading(true)
     setError('')
     try {
       const [data, refs] = await Promise.all([
-        apiRequest<DashboardReport>(`/api/dashboard${query ? `?${query}` : ''}`, session.accessToken),
-        apiRequest<ReferenceData>('/api/reference', session.accessToken),
+        apiRequest<DashboardReport>(`/api/dashboard${query ? `?${query}` : ''}`, token),
+        getReferenceData(token),
       ])
       setReport(data)
       setReference(refs)
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'گزارش دریافت نشد.')
     } finally { setLoading(false) }
-  }, [query, session])
+  }, [query])
 
   useEffect(() => { void load() }, [load])
 
@@ -163,7 +167,7 @@ export function DashboardPage({ reportsMode = false }: { reportsMode?: boolean }
 }
 
 function SelectFilter({ label, value, options, onChange }: { label: string; value: string; options: string[][]; onChange: (value: string) => void }) {
-  return <label className="field-label">{label}<select className="field-input" value={value} onChange={(event) => onChange(event.target.value)}><option value="">همه</option>{options.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label>
+  return <label className="field-label">{label}<SearchableSelect label={label} placeholder="همه" value={value} options={[[ '', 'همه' ], ...options.map(([id, name]) => [id, name] as [string, string])]} onChange={onChange} /></label>
 }
 
 function KpiCard({ icon, label, value, tint }: { icon: React.ReactNode; label: string; value: string; tint: string }) {

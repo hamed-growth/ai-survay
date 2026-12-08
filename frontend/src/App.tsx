@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Activity, LayoutDashboard, LogOut, Menu, Moon, Sun, Users, X } from 'lucide-react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { supabase, supabaseConfigured } from './lib/supabase'
-import { apiRequest, clearPendingChanges, hasPendingChanges } from './lib/api'
+import { apiRequest, clearPendingChanges, clearReferenceDataCache, hasPendingChanges } from './lib/api'
 import { LoginPage } from './pages/LoginPage'
 import { Phase0RoutingCheck } from './pages/Phase0RoutingCheck'
 import { AuthContext, BrandingContext, ToastContext, useAuth, useBranding } from './lib/contexts'
@@ -37,6 +37,7 @@ export function App() {
       const admin = await apiRequest<{ user_id: string; email: string }>('/api/auth/me', accessToken)
       setSession({ accessToken, email: admin.email || email, userId: admin.user_id })
     } catch {
+      clearReferenceDataCache()
       setSession(null)
       await supabase?.auth.signOut()
     } finally {
@@ -70,15 +71,13 @@ export function App() {
       setLoading(false)
       return
     }
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!active) return
-      if (data.session) void verifySession(data.session.access_token, data.session.user.email ?? '')
-      else setLoading(false)
-    })
+    // Supabase's INITIAL_SESSION event is the single startup source; racing it
+    // against getSession() can send duplicate /api/auth/me requests.
     const { data: listener } = supabase.auth.onAuthStateChange((_event, current) => {
       if (!active) return
       if (current) void verifySession(current.access_token, current.user.email ?? '')
       else {
+        clearReferenceDataCache()
         setSession(null)
         setLoading(false)
       }
@@ -103,6 +102,7 @@ export function App() {
   const finishSignOut = useCallback(async () => {
     setConfirmSignOut(false)
     clearPendingChanges()
+    clearReferenceDataCache()
     await supabase?.auth.signOut()
     setSession(null)
   }, [])

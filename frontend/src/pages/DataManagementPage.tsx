@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowDownToLine, CircleAlert, FileArchive, FileSpreadshe
 import { useAuth, useToast } from '../lib/contexts'
 import { apiRequest, backupRequestBody, hasPendingChanges, type Employee } from '../lib/api'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { SearchableSelect } from '../components/ui/SearchableSelect'
 
 type BackupValidation = { valid: boolean; schema_version: number; checksum: string; counts: Record<string, number>; will_replace_all_data: boolean }
 type EmployeeList = { items: Employee[]; count: number }
@@ -41,7 +42,10 @@ export function DataManagementPage() {
     } catch (loadError) { setError(loadError instanceof Error ? loadError.message : 'فهرست کارکنان دریافت نشد.') }
     finally { setLoading(false) }
   }, [session])
-  useEffect(() => { void loadEmployees(employeeSearch) }, [loadEmployees, employeeSearch])
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadEmployees(employeeSearch) }, employeeSearch ? 300 : 0)
+    return () => window.clearTimeout(timer)
+  }, [loadEmployees, employeeSearch])
 
   async function downloadExcel(employeeId?: string) {
     if (!session) return
@@ -113,7 +117,7 @@ export function DataManagementPage() {
       {error && <div className="form-alert error"><CircleAlert size={16} />{error}</div>}
       {hasPendingChanges() && <div className="form-alert warning"><AlertTriangle size={17} />یک پیش‌نویس همگام‌نشده در این مرورگر وجود دارد. پیش از بازیابی، آن را ذخیره کنید یا از Wizard خارج شوید.</div>}
       <section className="data-action-grid">
-        <article className="surface-card data-action-card"><span className="data-action-icon excel"><FileSpreadsheet size={22} /></span><div><h3>خروجی مدیریتی Excel</h3><p>هشت Sheet فارسی، راست‌چین، فیلترپذیر و با شناسه کارمند. خروجی‌گرفتن هیچ داده‌ای را حذف نمی‌کند.</p></div><button className="button button-primary" onClick={() => void downloadExcel()}><ArrowDownToLine size={16} /> دریافت Excel کامل</button><label className="search-box"><Search size={16} /><input value={employeeSearch} onChange={(event) => { setEmployeeSearch(event.target.value); setSelectedEmployee('') }} placeholder="جستجو برای خروجی تک‌کارمند" aria-label="جستجوی کارمند برای Excel" /></label><div className="inline-select-row"><select className="field-input" value={selectedEmployee} onChange={(event) => setSelectedEmployee(event.target.value)}><option value="">یک کارمند انتخاب کنید</option>{employees.map((employee) => <option value={employee.id} key={employee.id}>{employee.full_name}</option>)}</select><button className="button button-secondary" onClick={() => void downloadExcel(selectedEmployee)} disabled={!selectedEmployee}><ArrowDownToLine size={15} /> خروجی تک‌کارمند</button></div>{loading && <small>در حال بارگذاری فهرست…</small>}{employeeCount > employees.length && <small>تعداد {employeeCount.toLocaleString('fa-IR')} نتیجه است؛ برای محدودکردن فهرست، جستجوی دقیق‌تری وارد کنید.</small>}</article>
+        <article className="surface-card data-action-card"><span className="data-action-icon excel"><FileSpreadsheet size={22} /></span><div><h3>خروجی مدیریتی Excel</h3><p>هشت Sheet فارسی، راست‌چین، فیلترپذیر و با شناسه کارمند. خروجی‌گرفتن هیچ داده‌ای را حذف نمی‌کند.</p></div><button className="button button-primary" onClick={() => void downloadExcel()}><ArrowDownToLine size={16} /> دریافت Excel کامل</button><label className="search-box"><Search size={16} /><input value={employeeSearch} onChange={(event) => { setEmployeeSearch(event.target.value); setSelectedEmployee('') }} placeholder="جستجو برای خروجی تک‌کارمند" aria-label="جستجوی کارمند برای Excel" /></label><div className="inline-select-row"><SearchableSelect label="کارمند برای Excel" placeholder="یک کارمند انتخاب کنید" value={selectedEmployee} options={employees.map((employee) => [employee.id, employee.full_name])} onChange={setSelectedEmployee} /><button className="button button-secondary" onClick={() => void downloadExcel(selectedEmployee)} disabled={!selectedEmployee}><ArrowDownToLine size={15} /> خروجی تک‌کارمند</button></div>{loading && <small>در حال بارگذاری فهرست…</small>}{employeeCount > employees.length && <small>تعداد {employeeCount.toLocaleString('fa-IR')} نتیجه است؛ برای محدودکردن فهرست، جستجوی دقیق‌تری وارد کنید.</small>}</article>
         <article className="surface-card data-action-card"><span className="data-action-icon json"><FileArchive size={22} /></span><div><h3>پشتیبان فنی JSON</h3><p>نسخه Schema و همه جداول برنامه در یک فایل. این فایل جایگزین Excel نیست و برای نگهداری امن نزد مالک است.</p></div><button className="button button-secondary" onClick={() => void downloadJsonBackup()}><ArrowDownToLine size={16} /> دریافت پشتیبان JSON</button><div className="backup-note"><ShieldCheck size={15} /><span>هیچ داده‌ای پس از خروجی حذف یا تغییر نمی‌کند.</span></div></article>
       </section>
       <section className="surface-card restore-card"><div className="section-heading"><div className="section-icon"><RotateCcw size={17} /></div><div><h3>بازیابی کامل پشتیبان</h3><p>ابتدا فایل اعتبارسنجی می‌شود؛ بازیابی ادغام جزئی ندارد و همه اطلاعات موجود را جایگزین می‌کند.</p></div></div><div className="restore-upload"><input ref={fileInput} type="file" accept="application/json,.json" onChange={(event) => void parseBackup(event.target.files?.[0])} /><button className="button button-secondary" onClick={() => fileInput.current?.click()}><Upload size={16} /> انتخاب فایل JSON</button><span>حداکثر ۲۰ مگابایت</span></div>

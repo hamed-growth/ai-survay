@@ -41,32 +41,52 @@ npm run dev
 
 ```powershell
 ruff check backend tests
+pip-audit
 pytest -q
 cd frontend
 npm run lint
 npm run typecheck
 npm run build
+npm audit --audit-level=high
+npm run test:e2e
+npm run test:e2e:mock
 ```
 
+Playwright برای آزمون E2E ابتدا Vite Production Build می‌سازد و سپس wrapper محلی `tests/e2e_server.py` را اجرا می‌کند؛ wrapper همان `server:app` مورد استفاده Vercel را سرو می‌کند. متغیرهای Supabase خالی‌اند؛ داده واقعی یا ورود مدیر لازم نیست. آزمون‌های فعلی صفحه ورود، RTL، اندازه‌های 320/390/768 پیکسل، هدایت مسیر محافظت‌شده، مسیر مستقیم SPA، API سلامت و XLSX آزمایشی را پوشش می‌دهند. برای اجرا، Chrome نصب‌شده لازم است؛ در سیستم بدون Chrome، Chromium را با `npx playwright install chromium` نصب کنید. جریان کامل Wizard و داشبورد نیازمند Supabase آزمایشی و حساب مدیر است.
+
+فرمان `npm run test:e2e:mock` فقط برای بازبینی UI است: از کلید و URL ساختگی استفاده می‌کند و همهٔ درخواست‌های Auth و API را در Playwright پاسخ می‌دهد. این آزمون کارکرد Supabase، RLS یا Backend را نمی‌سنجد و هیچ حساب/سرویس خارجی را لمس نمی‌کند.
+
 برای بررسی بسته‌بندی یکپارچه مانند Build پروژه از ریشه اجرا کنید: `python build.py`.
+
+برای اجرای emulator رسمی Functionهای Vercel بدون ساخت حساب یا لینک Project، CLI را نصب کنید و از ریشه مخزن بزنید:
+
+```powershell
+npm install --global vercel
+vercel dev --local --listen 4174
+```
+
+در حالت `--local`، تنظیمات از `vercel.json` خوانده می‌شود و متغیرهای Vercel pull نمی‌شوند. مسیرهای `/api/health`، `/api/docs` و یک مسیر مستقیم React را روی همان port باز کنید. راهنمای Vercel این روش و ورودی FastAPI در `server.py` با متغیر `app` را مستند کرده است: [vercel dev محلی](https://vercel.com/docs/cli/dev)، [FastAPI on Vercel](https://vercel.com/docs/frameworks/backend/fastapi). اگر Windows هنگام ساخت cache با `EPERM` برای symbolic link متوقف شد، Function در آن اجرا نشده است؛ Preview میزبانی‌شده را پس از اتصال حساب اجرا کنید. در این مخزن برای رفع آن خطا Developer Mode یا مجوز Admin سیستم تغییر داده نشده است.
 
 ## 2. ساخت Supabase آزمایشی و مدیر
 
 این مرحله به حساب و اقدام مستقیم مالک نیاز دارد. از داده فرضی استفاده کنید و تا پیش از تصمیم سازمان درباره میزبانی و مجوز پردازش، اطلاعات واقعی کارکنان وارد نکنید.
 
+طبق مستندات فعلی Supabase در تاریخ 2026-12-08، پلن Free حداکثر دو پروژه فعال و 500 MB دیتابیس دارد، پس از حدود هفت روز کم‌فعالی ممکن است پروژه را متوقف کند و نسخهٔ خودکار دیتابیس را برای دانلود ارائه نمی‌دهد. JSON این برنامه پشتیبان دستی داده‌های دامنه و تنظیمات برنامه است؛ `auth.users` و allowlist مدیر در `admin_users` را شامل نمی‌شود. [محدودیت‌های پلن Free](https://supabase.com/pricing)، [توقف پروژه کم‌فعال](https://supabase.com/docs/guides/platform/free-project-pausing)، [راهنمای پشتیبان](https://supabase.com/docs/guides/platform/backups). این پلن را برای توسعه با داده فرضی در نظر بگیرید؛ پیش از استفاده واقعی، برای دیتابیس و حساب مدیر مسیر جداگانهٔ پشتیبان/بازیابی بسازید و آن را آزمایش کنید.
+
 1. در داشبورد Supabase یک پروژه آزمایشی ایجاد کنید. هنگام انتخاب پلن، پلن پولی را فعال نکنید.
 2. URL پروژه و Publishable Key را از بخش API/Keys بردارید. کلید `service_role` برای این برنامه لازم نیست و نباید در Frontend یا Git قرار گیرد.
 3. در تنظیمات Auth ثبت‌نام عمومی را خاموش نگه دارید. از Authentication → Users حساب مدیر را به‌صورت دستی بسازید و UUID آن را یادداشت کنید.
-4. در SQL Editor فایل‌های `supabase/migrations/202612070001_phase0_admin_settings.sql` و سپس `supabase/migrations/202612070002_domain_schema.sql` را به‌ترتیب اجرا کنید.
-5. فایل `supabase/seed.sql` را اجرا کنید تا فقط کاتالوگ‌های آزمایشی سرویس/پلن وارد شوند.
-6. پس از ساخت مدیر، UUID همان مدیر را در SQL زیر جایگزین کنید و اجرا کنید:
+4. در SQL Editor فایل `supabase/migrations/202612070001_phase0_admin_settings.sql` را اجرا کنید. این Migration برای اجرای مجدد امن است؛ Migration دوم را فقط پس از موفقیت اول اجرا کنید. اگر SQL Editor خطا داد، اسکریپت کامل را بی‌بررسی دوباره اجرا نکنید؛ ابتدا وضعیت را از روی خطا تشخیص دهید.
+5. فایل `supabase/migrations/202612070002_domain_schema.sql` را اجرا کنید. اگر این Migration خطا داد، آن را کورکورانه دوباره اجرا نکنید؛ وضعیت دیتابیس را بررسی کنید.
+6. فایل `supabase/seed.sql` را اجرا کنید تا فقط کاتالوگ‌های آزمایشی سرویس/پلن وارد شوند.
+7. پس از ساخت مدیر، UUID همان مدیر را در SQL زیر جایگزین کنید و اجرا کنید:
 
    ```sql
    insert into public.admin_users (user_id)
    values ('UUID-مدیر-اینجا');
    ```
 
-7. مقدارها را فقط در `.env` محلی قرار دهید:
+8. مقدارها را فقط در `.env` محلی قرار دهید:
 
    ```dotenv
    VITE_SUPABASE_URL=https://PROJECT_REF.supabase.co
@@ -78,14 +98,22 @@ npm run build
    SUPABASE_HTTP_TIMEOUT_SECONDS=10
    ```
 
-8. Backend و Frontend را دوباره راه‌اندازی کنید، وارد شوید و در صفحه تنظیمات «آزمون Auth و RLS» را اجرا کنید. موفقیت این بررسی فقط احراز مدیر و خواندن `app_settings` را ثابت می‌کند. در این مخزن، `tests/db/run_local_postgres.ps1`، Migrationها و 32 assertion SQL را روی PostgreSQL محلی اجرا کرده است؛ برای تأیید نهایی، همین Migrationها و تست‌ها را نیز در پروژه آزمایشی Supabase با CLI اجرا و ورود واقعی مدیر را بررسی کنید. آزمون میزبانی‌شده در این محیط انجام نشده است.
+9. Backend و Frontend را دوباره راه‌اندازی کنید، وارد شوید و در صفحه تنظیمات «آزمون Auth و RLS» را اجرا کنید. موفقیت این بررسی فقط احراز مدیر و خواندن `app_settings` را ثابت می‌کند. در این مخزن، `tests/db/run_local_postgres.ps1`، Migrationها و 32 assertion SQL را روی PostgreSQL محلی اجرا کرده است؛ برای تأیید نهایی، همین Migrationها و تست‌ها را نیز در پروژه آزمایشی Supabase با CLI اجرا و ورود واقعی مدیر را بررسی کنید. آزمون میزبانی‌شده در این محیط انجام نشده است.
 
 ## 3. قرار دادن مخزن روی GitHub
 
-مخزن محلی آماده است، اما Remote GitHub هنوز وجود ندارد. این کار نیازمند حساب/ورود مالک است:
+مخزن محلی آماده است، اما Remote GitHub هنوز وجود ندارد. اتصال GitHub در دسترس، سه Repository خصوصی موجود را فهرست می‌کند؛ هیچ‌کدام مربوط به این پروژه نیست و ابزار اتصال امکان ساخت Repository ندارد. نشست مرورگر نیز در صفحه ورود GitHub قرار گرفت. برای ساخت مقصد از حساب خودتان:
 
 1. در GitHub یک Repository **Private** بسازید؛ گزینه Initialize with README را انتخاب نکنید چون پروژه محلی از قبل Git دارد.
-2. از ریشه پروژه، نشانی Repository خود را جایگزین کنید:
+2. تغییرات جاری را در ریشه پروژه مرور و commit کنید. در این محیط فایل‌های `.git` فقط خواندنی بودند، بنابراین تغییرات Phase 0–7 هنوز commit نشده‌اند:
+
+   ```powershell
+   git status --short
+   git add -A
+   git commit -m "feat: complete local AI needs survey phases"
+   ```
+
+3. نشانی Repository خود را جایگزین کنید:
 
    ```powershell
    git remote add origin https://github.com/USERNAME/REPOSITORY.git
@@ -93,8 +121,8 @@ npm run build
    git push -u origin main
    ```
 
-3. اگر GitHub درخواست مجوز ورود کرد، خودتان از روش امن Git Credential Manager یا مرورگر استفاده کنید. هیچ رمز، توکن یا کلید را در فایل، فرمان قابل ذخیره یا چت قرار ندهید.
-4. پس از Push، زبانه Actions را باز کنید و نتیجه workflow مربوط به Lint، Type Check، Build و تست‌های Backend را ببینید.
+4. اگر GitHub درخواست مجوز ورود کرد، خودتان از روش امن Git Credential Manager یا مرورگر استفاده کنید. هیچ رمز، توکن یا کلید را در فایل، فرمان قابل ذخیره یا چت قرار ندهید.
+5. پس از Push، زبانه Actions را باز کنید و نتیجه workflow مربوط به Lint، Type Check، Build و تست‌های Backend را ببینید.
 
 ## 4. اتصال Repository به Vercel
 
@@ -113,7 +141,7 @@ npm run build
    | `SUPABASE_HTTP_TIMEOUT_SECONDS` | Function | `10` |
 
    `VITE_API_BASE_URL` را در Vercel تنظیم نکنید؛ API و UI هم‌مبدأ هستند. Publishable Key عمومی است، اما هیچ کلید `service_role` یا راز دیگری را با پیشوند `VITE_` وارد نکنید. برای Preview فقط Supabase آزمایشی را وصل کنید.
-4. Build/Deploy را اجرا کنید. این راهنما پلن پولی را فعال نمی‌کند؛ محدودیت‌های پلن انتخاب‌شده را رعایت کنید. طبق مستندات Vercel، پلن Hobby برای استفاده شخصی و غیرتجاری تعریف شده است؛ بنابراین برای استفاده واقعی سازمانی، شرایط جاری میزبان و مجوزهای سازمان را جداگانه بررسی کنید: [Vercel Hobby](https://vercel.com/docs/plans/hobby).
+4. Build/Deploy را اجرا کنید. هیچ پلن پولی یا دورهٔ آزمایشی Pro را فعال نکنید. طبق مستندات Vercel در 2026-12-08، Hobby یک پلن رایگان برای پروژه‌های شخصی است، سقف Function در Fluid Compute برابر 300 ثانیه و سقف فراخوانی ماهانه یک میلیون است؛ فراتر از سقف‌های رایگان ممکن است سرویس تا بازهٔ بعدی متوقف شود. این پروژه با `vercel.json` مدت `server.py` را به 60 ثانیه محدود می‌کند. ریزآزمون محلی Excel حدود 11 ثانیه بود، اما زمان Function، تأخیر Supabase و cold start باید بعد از Preview واقعی سنجیده شود. پلن Hobby را برای استفاده تجاری سازمانی یا داده واقعی کارکنان به‌کار نبرید مگر شرایط جاری و مجوزهای سازمان چنین استفاده‌ای را صریحاً پوشش دهند. [پلن Vercel Hobby](https://vercel.com/docs/plans/hobby)، [حد مدت Function](https://vercel.com/docs/functions/configuring-functions/duration).
 5. پس از انتشار، این بررسی‌ها را انجام دهید:
    - `https://YOUR_DOMAIN/api/health` فقط `{"status":"ok"}` برگرداند.
    - `https://YOUR_DOMAIN/api/docs` مستند FastAPI را باز کند.
@@ -121,6 +149,18 @@ npm run build
    - ورود مدیر، خواندن اطلاعات پایه، ساخت کارمند فرضی، ذخیره و ویرایش مصاحبه آزمایشی، داشبورد و خروجی Excel/JSON را بررسی کنید.
    - مسیر `/api/phase0/sample.xlsx` در Production باید 404 باشد.
 6. Build logهای Vercel و GitHub Actions را بررسی کنید. در تغییر متغیر محیطی، Redeploy لازم است.
+
+برای بررسی Build با CLI پس از ساخت/اتصال Project (بدون ایجاد Deploy):
+
+```powershell
+npm install --global vercel
+vercel login
+vercel link
+vercel pull --environment preview
+vercel build --environment preview
+```
+
+`vercel login` مرورگر را برای ورود مالک باز می‌کند. در `vercel link` همان Project واردشده از GitHub را انتخاب کنید؛ Project جدید نسازید مگر مالک آن را جداگانه بخواهد. `vercel pull` متغیرهای Preview را به فایل‌های محلی زیر `.vercel/` می‌گیرد؛ این فایل‌ها را در Git قرار ندهید. `vercel build` فقط خروجی محلی می‌سازد. Deploy یا Preview بیرونی فرمان جداگانه می‌خواهد و در این مرحله اجرا نشده است. مستند CLI: [Build locally](https://vercel.com/docs/cli/build), [Link project](https://vercel.com/docs/cli/link), [Pull settings](https://vercel.com/docs/cli/pull).
 
 ## 5. Backup و Restore
 

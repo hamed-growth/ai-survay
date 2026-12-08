@@ -1,4 +1,6 @@
+import re
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from pglast import parse_sql
 
@@ -58,3 +60,19 @@ def test_seed_covers_approved_services_and_example_plan_names() -> None:
         ("midjourney", "Mega"),
     ):
         assert f"('{service}','{plan}'," in seed
+
+
+def test_seeded_local_logo_paths_have_matching_assets() -> None:
+    seed = (ROOT / "supabase" / "seed.sql").read_text(encoding="utf-8")
+    logo_seed = seed.split("update public.ai_services", 1)[1].split(
+        "insert into public.usage_purposes", 1
+    )[0]
+    seeded_slugs = set(re.findall(r"'([a-z0-9-]+)'", logo_seed))
+    logo_files = {path.stem for path in (ROOT / "frontend" / "public" / "logos").glob("*.svg")}
+
+    assert len(seeded_slugs) == 29
+    assert seeded_slugs == logo_files
+    assert "logo_url = '/logos/' || slug || '.svg'" in logo_seed
+    assert "and logo_url is null" in logo_seed
+    for path in (ROOT / "frontend" / "public" / "logos").glob("*.svg"):
+        ET.parse(path)

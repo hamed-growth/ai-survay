@@ -3,3 +3,4 @@ pytest>=8.3,<10.0
 pytest-asyncio>=0.25,<2.0
 ruff>=0.9,<1.0
 pglast>=7.0,<9.0
+pip-audit>=2.10,<3.0

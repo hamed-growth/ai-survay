@@ -7,12 +7,29 @@
 | Phase 0 — آزمون استقرار | 8٪ | اجرای React/Vite و FastAPI، API، Supabase Auth/RLS، متغیرها، دانلود Excel نمونه، routing و Build هدف Vercel |
 | Phase 1 — Foundation | 12٪ | ساختار قابل انتشار، RTL design system، Auth مدیر، تنظیمات سراسری، CI و تنظیم محیط‌ها |
 | Phase 2 — Database & Master Data | 14٪ | ERD/Migration/Seed، FK و Unique Constraint، RLS، سیاست حذف، CRUD اطلاعات پایه |
-| Phase 3 — Wizard & Employee Management | 22٪ | ایجاد/ویرایش/حذف کارمند و مصاحبه، فرم پویا، autosave، نگهداری پاسخ، صف موقت، conflict handling |
+| Phase 3 — Wizard & Employee Management | 22٪ | ایجاد/ویرایش/حذف کارمند و مصاحبه، فرم پویا، ذخیره محلی خودکار و همگام‌سازی دسته‌ای صریح، نگهداری پاسخ، صف موقت، conflict handling |
 | Phase 4 — Dashboard & Analytics | 14٪ | KPIها، نمودارها و فیلترها؛ تعریف مخرج درصدها؛ تفکیک خرید، ارتقا، حفظ اشتراک و انتقال هزینه |
 | Phase 5 — Excel & JSON Backup | 10٪ | ۸ Sheet، فیلتر و خروجی تک‌کارمند، Formula Injection protection، Backup نسخه‌دار، اعتبارسنجی پیش از Restore کامل |
 | Phase 6 — Quality Assurance & Security | 12٪ | Frontend/Backend/API/DB/RLS/Auth/Integration/E2E/Responsive/Excel/Backup/Performance و Deploy checks |
 | Phase 7 — Documentation & Deployment | 8٪ | مستندات محلی و انتشار، GitHub/Vercel، بررسی محدودیت پلن و آموزش اقدام مالک |
 
+## روش محاسبه پیشرفت
+
+هر فاز به معیارهای پذیرش وزنی زیر شکسته می‌شود. وزن معیارها در هر فاز جمعاً 100 است. `P` یعنی معیار با پیاده‌سازی و مدرک آزمون پذیرفته شده (اعتبار کامل)، `N` یعنی کد یا آزمون محلی بخشی از معیار را ثابت می‌کند ولی تأیید کامل باقی است (اعتبار نصف)، و `U` یعنی مدرک کافی در محیط هدف نداریم (اعتبار صفر). درصد فاز، جمع اعتبار کسب‌شده است؛ پیشرفت کل، جمع درصد فاز ضرب‌در وزن فاز از جدول بالا است. فایل یا حجم کد به‌تنهایی اعتبار نمی‌گیرد. شواهد و فرمان‌های هر اجرا در [TEST_REPORT.md](TEST_REPORT.md) ثبت می‌شوند.
+
+| فاز | معیارهای وزن‌دار و اعتبار فعلی (اعتبار/وزن) | درصد فاز |
+|---|---|---:|
+| Phase 0 | Frontend/Vite و SPA routing `20/20`; FastAPI و API/health/auth محلی `15/15`; نمونه متغیرهای محیطی `10/10`; دانلود Excel نمونه `10/10`; PostgreSQL/RLS محلی `15/15`; ورود مدیر و خواندن app_settings با RLS زنده `10/10`; Vercel local runtime/build (CLI با محدودیت symlink) `5/10`; Preview زنده `0/10` | **85٪** |
+| Phase 1 | ساختار و Build پایه `15/15`; Design System فارسی/RTL و واکنش‌گرا `15/15`; Auth مدیر/ثبت‌نام بسته و آزمون زنده `20/20`; تنظیمات سراسری `10/10`; نمونه متغیرها و جداسازی Secret `10/10`; workflow CI آماده و آزموده‌شده محلی `7.5/15`; بسته‌بندی Vercel و entrypoint محلی `7.5/15` | **85٪** |
+| Phase 2 | Schema، Migration، FK/Unique و رفتار حذف `20/20`; RLS/RPC/قیود در PostgreSQL محلی `20/20`; API/UI اطلاعات پایه و چرخه سرویس `20/20`; نگهداشت پاسخ تاریخی به داده غیرفعال `15/15`; پوشش لوگوهای Seed (29 از 35) `5/10`; Migration/Seed میزبانی‌شده موفق و pgTAP/عملیات زنده باقی `7.5/15` | **87.5٪** |
+| Phase 3 | CRUD کارمند و چرخه مصاحبه `20/20`; فرم پویا، نیاز آینده و پرداخت/تأمین شرطی `20/20`; ناوبری، وضعیت مرحله و ذخیره محلی خودکار `15/15`; صف تغییرات، بازیابی اتصال و تعارض دستگاه با همگام‌سازی صریح `15/15`; افزودن درجا و Searchable Select مستقل `10/10`; پاسخ تاریخی و چیدمان موبایل `10/10`; ذخیره واقعی دامنه با Supabase `0/10` | **90٪** |
+| Phase 4 | KPI و طبقه‌بندی تصمیم خرید `30/30`; فیلتر و مخرج درصدها/حذف پیش‌نویس از تحلیل `20/20`; قیمت نامشخص و ارزها `15/15`; نمودار و UI فیلترشده با تست محلی `15/15`; داده زنده Supabase `0/20` | **80٪** |
+| Phase 5 | هشت Sheet و صحت/امنیت Excel `40/40`; JSON نسخه‌دار و محدودیت/اعتبارسنجی فایل `15/15`; Restore کامل تراکنشی و تأییدشده روی PostgreSQL محلی `20/20`; جریان UI خروجی و Restore `10/10`; آزمون زنده Supabase `0/15` | **85٪** |
+| Phase 6 | Lint/TypeScript/Build و تست‌های Python/Ruff `20/20`; Migration/RLS/RPC روی PostgreSQL `15/15`; E2E روی Build تولیدی و entrypoint برنامه `15/15`; E2E رابط کاربری ساختگی `10/10`; آزمون مرورگری Responsive `10/10`; audit npm/Python `10/10`; benchmark مصنوعی `5/5`; Function/Preview واقعی Vercel `0/15` | **85٪** |
+| Phase 7 | مستندات محلی، کاربری، معماری و عملیات `30/30`; فایل‌های CI/Vercel و پیکربندی انتشار `20/20`; گزارش‌ها، screenshots، محدودیت‌ها و انتساب دارایی `15/15`; Repository و GitHub Actions واقعی `0/15`; Preview/Deploy و smoke روی سرویس‌های زنده `0/20` | **65٪** |
+
+با وزن‌های فاز در جدول بالا، امتیاز فعلی **84.2٪** است. هر تغییری در وضعیت پذیرش باید ابتدا با مدرک تازه در TEST_REPORT ثبت و سپس در PROGRESS محاسبه شود.
+
 ## وضعیت فعلی
 
-درصد هر فاز، مدرک تست، محدودیت‌ها و موانع خارجی در [PROGRESS.md](PROGRESS.md) و [TEST_REPORT.md](TEST_REPORT.md) ثبت می‌شوند. در حال حاضر Phase 0 تا Phase 7 کد محلی و مستندات دارند؛ تأیید زنده Supabase و انتشار Vercel به حساب مالک وابسته است.
+درصد هر فاز، مدرک تست، محدودیت‌ها و موانع خارجی در [PROGRESS.md](PROGRESS.md) و [TEST_REPORT.md](TEST_REPORT.md) ثبت می‌شوند. Migration/Seed و ورود مدیر همراه خواندن `app_settings` با RLS بررسی شده‌اند؛ CRUD زندهٔ داده‌های دامنه، اجرای pgTAP اصلی و انتشار Vercel باقی‌اند.

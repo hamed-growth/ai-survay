@@ -174,17 +174,23 @@ async def reference_data(context: dict[str, str] = Depends(get_admin_context)) -
     }
     result: dict[str, Any] = {}
     try:
-        for key, (table, fields, order) in tables.items():
-            result[key] = await gateway.request(
-                "GET",
-                f"/rest/v1/{table}",
-                token,
-                params={
-                    "select": fields,
-                    "order": f"{order}.asc",
-                    "limit": "2000",
-                },
+        keys = list(tables)
+        rows = await asyncio.gather(
+            *(
+                gateway.request(
+                    "GET",
+                    f"/rest/v1/{table}",
+                    token,
+                    params={
+                        "select": fields,
+                        "order": f"{order}.asc",
+                        "limit": "2000",
+                    },
+                )
+                for table, fields, order in tables.values()
             )
+        )
+        result = dict(zip(keys, rows, strict=True))
     except SupabaseNotConfigured as error:
         raise HTTPException(status_code=503, detail="تنظیم اتصال Supabase کامل نیست") from error
     except SupabaseRequestError as error:
