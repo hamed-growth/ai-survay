@@ -72,3 +72,9 @@
 - تصمیم‌های اصلی امنیت، دیتابیس، مهاجرت، بسته‌بندی، آزمون، دارایی‌های محلی و محدودیت Backup پلن رایگان در [DECISIONS.md](DECISIONS.md) آمده‌اند؛ D-019 تا D-029 آزمون entrypoint، وضعیت مرحله‌های خالی، پاک‌سازی صف، بهینه‌سازی Excel، مرزهای پلن رایگان، جایگذاری نوار موبایل، ممیزی وابستگی در CI، داده پایهٔ غیرفعال، محدودیت Vercel CLI روی Windows، breakpoint تبلت و آزمون بسته‌بندی Vercel در CI را ثبت می‌کنند.
 
 جزئیات آخرین خروجی ابزارها در [TEST_REPORT.md](TEST_REPORT.md) و مراحل اقدام مالک در [DEPLOYMENT.md](DEPLOYMENT.md) است.
+
+## تشخیص قطعی خطای استقرار — 2026-12-08
+
+Runtime Logs مالک نشان داد import فایل server.py با `ModuleNotFoundError: No module named 'fastapi'` متوقف می‌شود. هشدار static علت تأییدشدهٔ این شکست نبود. وابستگی‌ها در requirements.txt وجود داشتند ولی در بخش project.dependencies فایل pyproject.toml تعریف نشده بودند. هر پنج وابستگی زمان اجرا اکنون در manifest پروژه هم تعریف شده‌اند. build.py پیش از ساخت Frontend، import این پنج بسته را بررسی می‌کند تا محیط فاقد وابستگی به‌اشتباه Build موفق اعلام نکند. تست تطابق دو manifest نیز اضافه شد؛ پنج تست پیکربندی موفق‌اند. این بررسی محلی، نصب و بسته‌بندی Vercel را اثبات نمی‌کند.
+
+مالک باید این اصلاح را commit/push کند و Deployment تازه را بدون استفاده از Build Cache بسازد. سپس /api/health، صفحه اصلی و مسیر مستقیم /employees بررسی شوند. علت خطای فعلی مشخص است، اما موفقیت نسخه اصلاح‌شده در Vercel هنوز تأیید نشده است. Root Directory ریشه مخزن، Preset برابر FastAPI، Build Command برابر python build.py و Install/Output بدون Override بمانند. هیچ تغییر دیتابیس لازم نیست.

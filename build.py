@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 import subprocess
 import sys
@@ -16,6 +17,9 @@ def run_npm(*args: str) -> None:
 
 
 def main() -> None:
+    # Fail during build rather than publishing a Function with missing packages.
+    for module in ("fastapi", "uvicorn", "httpx", "openpyxl", "dotenv"):
+        importlib.import_module(module)
     vite = Path("frontend/node_modules/.bin/vite")
     if os.name == "nt":
         vite = vite.with_suffix(".cmd")

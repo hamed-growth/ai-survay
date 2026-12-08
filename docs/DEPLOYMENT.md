@@ -183,3 +183,9 @@ Excel خروجی اصلی گزارش است و تولید آن داده را ت�
 - ساخت GitHub Private Repository، Push commitها و اتصال به Vercel.
 - اجرای Deploy و آزمون‌های زنده فوق.
 - تصمیم سازمانی درباره استفاده واقعی از اطلاعات کارکنان، قرارداد میزبانی، دسترسی‌ها و سیاست Backup.
+
+## تشخیص قطعی خطای استقرار — 2026-12-08
+
+Runtime Logs مالک نشان داد import فایل server.py با `ModuleNotFoundError: No module named 'fastapi'` متوقف می‌شود. هشدار static علت تأییدشدهٔ این شکست نبود. وابستگی‌ها در requirements.txt وجود داشتند ولی در بخش project.dependencies فایل pyproject.toml تعریف نشده بودند. هر پنج وابستگی زمان اجرا اکنون در manifest پروژه هم تعریف شده‌اند. build.py پیش از ساخت Frontend، import این پنج بسته را بررسی می‌کند تا محیط فاقد وابستگی به‌اشتباه Build موفق اعلام نکند. تست تطابق دو manifest نیز اضافه شد؛ پنج تست پیکربندی موفق‌اند. این بررسی محلی، نصب و بسته‌بندی Vercel را اثبات نمی‌کند.
+
+مالک باید این اصلاح را commit/push کند و Deployment تازه را بدون استفاده از Build Cache بسازد. سپس /api/health، صفحه اصلی و مسیر مستقیم /employees بررسی شوند. علت خطای فعلی مشخص است، اما موفقیت نسخه اصلاح‌شده در Vercel هنوز تأیید نشده است. Root Directory ریشه مخزن، Preset برابر FastAPI، Build Command برابر python build.py و Install/Output بدون Override بمانند. هیچ تغییر دیتابیس لازم نیست.
