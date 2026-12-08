@@ -4,21 +4,21 @@
 
 - تاریخ آخرین بازبینی: 2026-12-08
 - پیشرفت براساس معیارهای پذیرش هر فاز و وزن‌های `ROADMAP.md` محاسبه می‌شود، نه شمار فایل‌ها.
-- پیشرفت کد محلی با تأیید عملکرد روی سرویس خارجی یکی نیست؛ Supabase و Vercel متصل نیستند. Repository `hamed-growth/ai-survay` ساخته شده اما فعلاً Public و خالی است؛ خصوصی‌سازی و Push کد باقی مانده است.
+- پیشرفت کد محلی با تأیید عملکرد روی سرویس خارجی یکی نیست؛ Supabase آزمایشی متصل است. طبق Build log ارسالی مالک، Deployment در Vercel ساخته شده، اما اجرای Production در `/` و `/api/health` با `500 FUNCTION_INVOCATION_FAILED` شکست می‌خورد. اصلاح محلی بسته‌بندی آماده است و Push/Redeploy و آزمون زنده باقی است.
 - هیچ داده واقعی کارمند یا اطلاعات ورود در توسعه استفاده نشده است.
 
 ## وضعیت فازها
 
 | فاز | وزن | پیشرفت | وضعیت و دروازه باقی‌مانده |
 |---|---:|---:|---|
-| Phase 0 — آزمون عملی استقرار | 8٪ | 85٪ | اجرای محلی React/FastAPI، health، مسیر مستقیم SPA و دانلود XLSX معتبر موفق است؛ مدیر وارد شد و آزمون واقعی allowlist و خواندن `app_settings` با RLS موفق بود. اجرای Vercel و Preview واقعی باقی است. |
-| Phase 1 — Foundation | 12٪ | 85٪ | اسکلت نهایی، Design System، تنظیمات و CI آماده‌اند؛ ورود واقعی مدیر و آزمون allowlist/RLS موفق است، اما GitHub Actions و بسته‌بندی Vercel روی سرویس مقصد تأیید نشده‌اند. |
+| Phase 0 — آزمون عملی استقرار | 8٪ | 85٪ | اجرای محلی React/FastAPI، health، مسیر مستقیم SPA و دانلود XLSX معتبر موفق است؛ مدیر وارد شد و آزمون واقعی allowlist و خواندن `app_settings` با RLS موفق بود. Build/Deploy Vercel کامل شد، اما Function زنده با 500 خطا می‌کند؛ بازآزمایی پس از اصلاح باقی است. |
+| Phase 1 — Foundation | 12٪ | 85٪ | اسکلت نهایی، Design System و CI آماده‌اند؛ ورود واقعی مدیر و آزمون allowlist/RLS موفق است. Build میزبانی‌شده موفق شد ولی اجرای Function هنوز تأیید نشده است. |
 | Phase 2 — Database & Master Data | 14٪ | 87.5٪ | Migrationها و Seed طبق نتیجهٔ SQL Editor در Supabase آزمایشی اجرا شدند؛ Migration و Seed محلی نیز با 32 assertion شامل نقش‌ها، RLS و قیود پاس شدند. آزمون pgTAP و عملیات احراز‌شده روی Supabase میزبانی‌شده باقی است. |
 | Phase 3 — Wizard & Employee Management | 22٪ | 90٪ | Wizard و CRUD آماده‌اند؛ پاسخ‌ها محلی ذخیره می‌شوند و فقط با اقدام صریح/ثبت نهایی دسته‌ای ارسال می‌شوند. RPC ذخیره، پرداخت‌کننده، نیاز مستقل، حذف/ایجاد مجدد، انتخابگر جستجویی، افزودن درجا، انتخاب قابلیت فعلی/آینده، صف قطعی شبکه، تعارض دستگاه‌ها، پاسخ تاریخی و چیدمان موبایل در E2E بررسی شده‌اند؛ ذخیره زنده Supabase باقی است. |
 | Phase 4 — Dashboard & Analytics | 14٪ | 80٪ | KPIها، مخرج درصدها، قیمت نامشخص، نمودارها و فیلترها با Unit/E2E محلی سنجیده شده‌اند؛ داده زنده در دسترس نیست. |
 | Phase 5 — Excel & JSON Backup | 10٪ | 85٪ | هشت Sheet و Backup نسخه‌دار آماده‌اند؛ RPC Restore کامل روی PostgreSQL محلی round-trip شد؛ UI ساختگی خروجی و Restore را پوشش می‌دهد؛ خروجی هشت Sheet در داده فرضی ۵٬۰۰۰ کارمند/۱۰٬۰۰۰ پاسخ سنجیده شد؛ اجرای Supabase زنده باقی است. |
-| Phase 6 — Quality Assurance & Security | 12٪ | 85٪ | Lint، Type Check، Build، 46 تست Python (یک Skip)، 32 assertion PostgreSQL، 8 آزمون smoke، 10 آزمون UI، audit وابستگی و benchmark محلی موفق‌اند؛ Auth/RLS زنده، Function/Preview Vercel و سنجش بار/cold start باقی است. |
-| Phase 7 — Documentation & Deployment | 8٪ | 65٪ | مستندات و تنظیمات آماده‌اند؛ Repository GitHub ساخته شده و Remote محلی وصل است اما Repository هنوز Public و خالی است. خصوصی‌سازی، Push/Actions، Supabase/Vercel Preview باقی‌اند. `.git` در محیط اجرایی فقط‌خواندنی است. |
+| Phase 6 — Quality Assurance & Security | 12٪ | 85٪ | Lint، Type Check، Build، 46 تست Python (یک Skip)، 32 assertion PostgreSQL، 8 آزمون smoke، 10 آزمون UI، audit وابستگی و benchmark محلی موفق‌اند؛ Function زنده خطا دارد و Auth/RLS دامنه و سنجش بار/cold start باقی است. |
+| Phase 7 — Documentation & Deployment | 8٪ | 65٪ | Build و Deployment روی Vercel کامل شده ولی Runtime هر دو مسیر صفحه و Health با 500 شکست می‌خورد. تنظیم بسته‌بندی اصلاح شده؛ Push این اصلاح، Redeploy، تأیید وضعیت Private مخزن و GitHub Actions باقی است. `.git` در محیط اجرایی فقط‌خواندنی است. |
 
 **پیشرفت کل وزنی: 84.2٪** (جمع وزن هر فاز ضرب‌در درصد پذیرش آن؛ محاسبه و اعتبار هر معیار در [ROADMAP.md](ROADMAP.md) آمده است).
 
@@ -49,7 +49,7 @@
 - آزمون جریان‌های CRUD و Wizard با دادهٔ فرضی روی Supabase زنده؛ برای دادهٔ آزمایشی فعلی هیچ حذف خودکاری انجام نمی‌شود.
 - پیش از هر نوشتن یا تحلیل زندهٔ بیشتر، مالک باید تأیید کند دادهٔ موجود در پروژهٔ Supabase آزمایشی ساختگی است؛ یک مصاحبهٔ ذخیره‌شده در نشست دیده شد و دستکاری نشد.
 - اجرای pgTAP اصلی و بررسی عملیات نوشتن/ویرایش/حذف احراز‌شده روی Supabase میزبانی‌شده؛ آزمون محلی با نقش‌ها و Auth نمونه جایگزین آن نیست.
-- خصوصی‌کردن `hamed-growth/ai-survay`، commit و Push کد از PowerShell مالک، اجرای GitHub Actions و اتصال آن به Vercel؛ Build/Deploy واقعی هنوز انجام نشده است.
+- خصوصی‌بودن مخزن و commit فعال Vercel را تأیید کنید؛ اصلاح `pyproject.toml` را از PowerShell Push کنید، سپس Runtime Logs و `/api/health`, `/api/docs`, مسیر مستقیم SPA را پس از Redeploy بررسی کنید. GitHub Actions هنوز مستقلاً بررسی نشده است.
 - مرور Responsive ورود مدیر و آزمون‌های Playwright در viewportهای موبایل/تبلت موفق بودند؛ Wizard پس از ورود واقعی باز شد و فهرست سرویس‌ها را از Supabase خواند، اما ذخیرهٔ پاسخ واقعی و داشبورد با دادهٔ میزبانی‌شده هنوز آزمایش نشده‌اند.
 - نشان محلی برای Bolt، Gamma، Canva AI، Leonardo AI، HeyGen و Synthesia موجود نیست؛ این شش مورد با نشان اختصاری نمایش داده می‌شوند.
 - قبل از اطلاعات کارکنان واقعی: بررسی مجوز شرکت، قرارداد/حریم خصوصی، میزبانی مجاز و سیاست Backup.
@@ -64,6 +64,7 @@
 - E2E CRUD یک صف محلی باقی‌مانده پس از ذخیره موفق را آشکار کرد که هنگام بارگذاری دوباره به تعارض کاذب می‌رسید؛ پاک‌سازی صف اکنون بر یکسان‌بودن محتوای پیش‌نویس و وضعیت ذخیره‌شده تکیه دارد و تست پاک‌شدن صف و ادامه ویرایش را تأیید می‌کند.
 - Playwright 1.65.2 به‌عنوان وابستگی توسعه اضافه شد. دانلود Chromium رسمی با 403 منطقه‌ای روبه‌رو شد؛ پیکربندی به‌صورت خودکار Chrome نصب‌شده را به‌کار می‌برد. اجرای نخست به‌دلیل انتخاب Python سراسریِ بدون Uvicorn شکست خورد؛ config اصلاح شد تا Python مخزن `.venv` را پیدا کند.
 - Vercel CLI با `project_settings_required` متوقف شد، چون پروژه‌ای به نشست/محیط CLI لینک نشده بود. Chrome برای ساخت Repository به صفحه ورود GitHub هدایت شد؛ GitHub connector مخزن این پروژه یا امکان ساخت Repository ارائه نمی‌دهد.
+- Build log Vercel که مالک فرستاد نشان می‌دهد Build و Deployment کامل شده‌اند، همراه هشدار `FastAPI static file collection failed. Static files will not be served from the CDN.` مرورگر `/` و `/api/health` را با `500 FUNCTION_INVOCATION_FAILED` بازگرداند. با توجه به اینکه فایل‌های static از Function حذف می‌شدند، `pyproject.toml` به `exclude = false` تغییر کرد؛ Build محلی و مسیرهای صفحه/API پس از آن موفق‌اند. این اصلاح هنوز push و روی Vercel بازآزمایی نشده است.
 - مشکل داده آزمایشی که مانع اجرای قیدهای FK می‌شد با اصلاح داده تست برطرف شد؛ SQLهای RLS، RPC، حفظ پاسخ، پرداخت‌کننده و Restore کامل اکنون روی PostgreSQL محلی موفق‌اند. جزئیات و مدرک در [TEST_REPORT.md](TEST_REPORT.md) است.
 
 ## تصمیمات فنی ثبت‌شده

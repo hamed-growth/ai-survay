@@ -102,7 +102,7 @@ vercel dev --local --listen 4174
 
 ## 3. قرار دادن مخزن روی GitHub
 
-Repository خالی `hamed-growth/ai-survay` ساخته شده و Remote محلی `origin` به آن وصل است؛ GitHub فعلاً آن را **Public** نشان می‌دهد. پیش از Push، از Settings → General → Danger Zone دیدپذیری Repository را به **Private** تغییر دهید. این محیط فقط اجازه خواندن `.git` را دارد، پس commit و Push نهایی را در PowerShell خودتان انجام دهید.
+مالک گزارش کرده مخزن را آماده و پروژه را به Vercel وصل کرده است؛ Build/Deploy نیز در Vercel کامل شده. وضعیت فعلی دسترسی مخزن و commitی که Deployment از آن ساخته شده، در این محیط دوباره بررسی نشده است. پیش از استفاده از داده واقعی، مطمئن شوید Repository در GitHub خصوصی است. این محیط اجازه نوشتن در `.git` ندارد، پس commit و Push را در PowerShell انجام دهید.
 
 1. در PowerShell، از پوشه ریشه پروژه، تغییرات را مرور کنید. فایل `.env` در `.gitignore` است و در Git track نشده است:
 
@@ -126,8 +126,8 @@ Repository خالی `hamed-growth/ai-survay` ساخته شده و Remote محل�
 
 ## 4. اتصال Repository به Vercel
 
-1. پس از Push، در داشبورد Vercel گزینه افزودن پروژه از GitHub را انتخاب و Repository خصوصی همین پروژه را وصل کنید.
-2. Root Directory را ریشه مخزن بگذارید. فایل `vercel.json`، `server.py` و `pyproject.toml` برای FastAPI آماده‌اند؛ `build.py` پیش از بسته‌بندی Backend، Frontend را می‌سازد.
+1. چون پروژهٔ Vercel قبلاً ساخته شده، در Settings → Git بررسی کنید Repository و شاخهٔ `main` درست انتخاب شده‌اند؛ پروژهٔ تکراری نسازید.
+2. Root Directory را ریشه مخزن بگذارید. فایل `vercel.json`، `server.py` و `pyproject.toml` برای FastAPI آماده‌اند؛ `build.py` پیش از بسته‌بندی Backend، Frontend را می‌سازد. تنظیم static در `pyproject.toml` برابر `exclude = false` است تا در صورت ناموفق‌بودن جمع‌آوری CDN، فایل‌های UI در بسته Function باقی بمانند.
 3. در Settings → Environment Variables این مقدارها را اضافه کنید:
 
    | نام | محیط | مقدار |
@@ -149,6 +149,12 @@ Repository خالی `hamed-growth/ai-survay` ساخته شده و Remote محل�
    - ورود مدیر، خواندن اطلاعات پایه، ساخت کارمند فرضی، ذخیره و ویرایش مصاحبه آزمایشی، داشبورد و خروجی Excel/JSON را بررسی کنید.
    - مسیر `/api/phase0/sample.xlsx` در Production باید 404 باشد.
 6. Build logهای Vercel و GitHub Actions را بررسی کنید. در تغییر متغیر محیطی، Redeploy لازم است.
+
+### اگر Build موفق بود ولی سایت خطای `FUNCTION_INVOCATION_FAILED` داد
+
+در Deployment مشاهده‌شده در 2026-12-08، Build و انتشار کامل شد، اما Vercel هشدار داد `FastAPI static file collection failed. Static files will not be served from the CDN.` و مسیرهای صفحه اصلی و `/api/health` هر دو 500 دادند. برای جلوگیری از نبودن فایل‌های Frontend در زمان import برنامه، تنظیم `[tool.vercel.fastapi.static] exclude = false` در `pyproject.toml` نگه می‌دارد که `frontend/dist` داخل Function هم بسته‌بندی شود. Build محلی و مسیرهای `/`, `/employees`, `/api/health` پس از این اصلاح 200 گرفتند؛ اجرای Vercel پس از Push هنوز باید تأیید شود.
+
+اگر Runtime خطا ادامه داشت، در داشبورد پروژه به **Logs** بروید و traceback را برای request IDهای خطا بررسی کنید. فقط متن خطا را برای عیب‌یابی بفرستید؛ مقدار Environment Variables، Publishable Key یا رمز را در تصویر/چت قرار ندهید. [راهنمای Vercel Function Logs](https://vercel.com/docs/functions/logs).
 
 برای بررسی Build با CLI پس از ساخت/اتصال Project (بدون ایجاد Deploy):
 

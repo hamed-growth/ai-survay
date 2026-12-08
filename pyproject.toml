@@ -11,7 +11,9 @@ entrypoint = "server:app"
 build = "python build.py"
 
 [tool.vercel.fastapi.static]
-exclude = true
+# Keep frontend/dist inside the Function bundle as a fallback if Vercel's
+# static-file collection cannot discover app.frontend() through server.py.
+exclude = false
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
