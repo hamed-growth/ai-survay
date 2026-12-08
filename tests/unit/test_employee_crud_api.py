@@ -169,15 +169,11 @@ async def test_deletes_require_explicit_confirmation_and_target_correct_rows(
             interview_without_confirmation = await client.delete(
                 f"/api/employees/{EMPLOYEE_ID}/interview"
             )
-            employee_without_confirmation = await client.delete(
-                f"/api/employees/{EMPLOYEE_ID}"
-            )
+            employee_without_confirmation = await client.delete(f"/api/employees/{EMPLOYEE_ID}")
             deleted_interview = await client.delete(
                 f"/api/employees/{EMPLOYEE_ID}/interview?confirm=true"
             )
-            deleted_employee = await client.delete(
-                f"/api/employees/{EMPLOYEE_ID}?confirm=true"
-            )
+            deleted_employee = await client.delete(f"/api/employees/{EMPLOYEE_ID}?confirm=true")
 
     assert interview_without_confirmation.status_code == 428
     assert employee_without_confirmation.status_code == 428
@@ -189,3 +185,20 @@ async def test_deletes_require_explicit_confirmation_and_target_correct_rows(
         ("DELETE", f"/rest/v1/interviews?employee_id=eq.{EMPLOYEE_ID}", "test-token"),
         ("DELETE", f"/rest/v1/employees?id=eq.{EMPLOYEE_ID}", "test-token"),
     ]
+
+
+def test_service_purposes_accept_legacy_intents_and_save_as_one_list() -> None:
+    from backend.app.api.schemas import ServiceAnswer
+
+    purpose_id = str(UUID(int=8001))
+    answer = ServiceAnswer.model_validate(
+        {
+            "service_id": SERVICE_ID,
+            "purposes": [
+                {"purpose_id": purpose_id, "intent": intent} for intent in ("used", "needed")
+            ],
+        }
+    )
+    assert len(answer.purposes) == 1
+    assert answer.purposes[0].intent == "used"
+    assert str(answer.purposes[0].purpose_id) == purpose_id

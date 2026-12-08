@@ -252,7 +252,7 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
             "نوع استفاده",
         ],
         "Features": ["شناسه کارمند", "نام کارمند", "سرویس", "قابلیت", "نوع پاسخ"],
-        "Usage": ["شناسه کارمند", "نام کارمند", "سرویس", "کاربرد", "نوع پاسخ"],
+        "Usage": ["شناسه کارمند", "نام کارمند", "سرویس", "کاربرد"],
         "Subscriptions": [
             "شناسه کارمند",
             "نام کارمند",
@@ -421,7 +421,8 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
                     intent_names.get(feature.get("intent"), "نامشخص"),
                 ],
             )
-        for purpose in answer["purposes"]:
+        unique_purposes = {str(item.get("purpose_id")): item for item in answer["purposes"]}
+        for purpose in unique_purposes.values():
             _row(
                 wb["Usage"],
                 [
@@ -429,7 +430,6 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
                     employee.get("full_name"),
                     service_name,
                     purpose["purpose"].get("name_fa") or purpose["purpose"].get("name_en"),
-                    intent_names.get(purpose.get("intent"), "نامشخص"),
                 ],
             )
         current_features = "، ".join(
@@ -439,8 +439,7 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
         )
         purposes_text = "، ".join(
             (item["purpose"].get("name_fa") or item["purpose"].get("name_en") or "")
-            + (" (نیاز آینده)" if item.get("intent") == "needed" else "")
-            for item in answer["purposes"]
+            for item in unique_purposes.values()
         )
         _row(
             wb["Complete Data"],

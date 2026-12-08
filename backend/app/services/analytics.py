@@ -235,8 +235,6 @@ def analyze_workspace(
                 plan_upgrade[target_id] += 1
                 paid_applicants.add(employee_id)
             for purpose_answer in answer["purposes"]:
-                if purpose_answer.get("intent") != "used":
-                    continue
                 purpose = purpose_answer["purpose"]
                 key = str(purpose_answer.get("purpose_id"))
                 purpose_users[key].add(employee_id)

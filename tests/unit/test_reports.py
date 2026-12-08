@@ -230,3 +230,23 @@ async def test_backup_request_rejects_large_uncompressed_requests() -> None:
     with pytest.raises(HTTPException) as error:
         await _read_backup_request(request)
     assert error.value.status_code == 413
+
+
+def test_legacy_purposes_export_as_one_list_without_time_labels() -> None:
+    snapshot = empty_snapshot()
+    snapshot["employees"] = [{"id": "employee", "full_name": "کارمند فرضی"}]
+    snapshot["interviews"] = [{"id": "interview", "employee_id": "employee", "status": "completed"}]
+    snapshot["ai_services"] = [{"id": "service", "name_fa": "ابزار"}]
+    snapshot["interview_ai_services"] = [
+        {"id": "answer", "interview_id": "interview", "service_id": "service"}
+    ]
+    snapshot["usage_purposes"] = [{"id": "purpose", "name_fa": "ترجمه"}]
+    snapshot["interview_service_purposes"] = [
+        {"interview_service_id": "answer", "purpose_id": "purpose", "intent": intent}
+        for intent in ("used", "needed")
+    ]
+    workbook = load_workbook(build_excel(snapshot))
+    assert workbook["Usage"].max_column == 4
+    assert workbook["Usage"].max_row == 2
+    assert workbook["Usage"]["D2"].value == "ترجمه"
+    assert workbook["Complete Data"]["J2"].value == "ترجمه"

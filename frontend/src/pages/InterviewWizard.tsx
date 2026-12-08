@@ -189,12 +189,17 @@ export function InterviewWizard() {
   function toggleRelation(serviceId: string, kind: 'features' | 'purposes', id: string, intent: 'used' | 'needed') {
     const target = draft.services.find((service) => service.service_id === serviceId)
     if (!target) return
-    const old = target[kind]
-    const exists = old.some((item) => (kind === 'features' ? (item as FeatureChoice).feature_id : (item as PurposeChoice).purpose_id) === id && item.intent === intent)
-    const next = exists
-      ? old.filter((item) => !((kind === 'features' ? (item as FeatureChoice).feature_id : (item as PurposeChoice).purpose_id) === id && item.intent === intent))
-      : [...old, kind === 'features' ? { feature_id: id, intent } : { purpose_id: id, intent } as never]
-    patchService(serviceId, { [kind]: next } as Partial<ServiceDraft>)
+    if (kind === 'purposes') {
+      const exists = target.purposes.some((item) => item.purpose_id === id)
+      patchService(serviceId, { purposes: exists
+        ? target.purposes.filter((item) => item.purpose_id !== id)
+        : [...target.purposes, { purpose_id: id, intent: 'used' }] })
+      return
+    }
+    const exists = target.features.some((item) => item.feature_id === id && item.intent === intent)
+    patchService(serviceId, { features: exists
+      ? target.features.filter((item) => !(item.feature_id === id && item.intent === intent))
+      : [...target.features, { feature_id: id, intent }] })
   }
 
   function addService(id: string) {
@@ -224,7 +229,6 @@ export function InterviewWizard() {
     if (value === 'not_using') {
       patch.current_feature_status = 'not_applicable'
       patch.features = service.features.filter((choice) => choice.intent !== 'used')
-      patch.purposes = service.purposes.filter((choice) => choice.intent !== 'used')
       if (service.future_need_status === 'not_needed') patch.current_plan_status = 'not_used'
     } else if (item?.features_applicable === false) patch.current_feature_status = 'not_applicable'
     else if (service.current_feature_status === 'not_applicable') patch.current_feature_status = null
@@ -237,7 +241,6 @@ export function InterviewWizard() {
     if (value !== 'needed') {
       patch.future_feature_status = 'not_applicable'
       patch.features = service.features.filter((choice) => choice.intent !== 'needed')
-      patch.purposes = service.purposes.filter((choice) => choice.intent !== 'needed')
       patch.requested_plan_status = value === 'not_needed' ? 'not_needed' : 'unknown'
       patch.requested_plan_id = null
       patch.requested_plan_other = null
@@ -470,7 +473,7 @@ function ServiceActivityCard({ service, serviceName, serviceMeta, featureRows, p
   onExpand: () => void; onToggle: (serviceId: string, kind: 'features' | 'purposes', id: string, intent: 'used' | 'needed') => void; onFeatureState: (intent: 'used' | 'needed', value: string) => void; onAddFeature: (intent: 'used' | 'needed') => void; onAddPurpose: (intent: 'used' | 'needed') => void
 }) {
   const featureEnabled = serviceMeta?.features_applicable !== false
-  return <article className="answer-card"><button className="answer-card-heading" onClick={onExpand} aria-expanded={expanded}><ServiceLogo logoUrl={String(serviceMeta?.logo_url ?? '')} fallback={serviceName} className="small-logo" /><strong>{serviceName}</strong><span className={`state-badge ${service.usage_type ? 'completed' : 'draft'}`}>{service.usage_type ? 'پاسخ ثبت شده' : 'پاسخ اختیاری'}</span><ChevronLeft size={16} className={expanded ? 'chevron-down' : ''} /></button>{expanded && <div className="answer-card-content">{featureEnabled ? <div className="dual-feature-grid"><FeatureGroup title="از چه قابلیت‌هایی استفاده می‌کند؟ (اختیاری)" status={service.current_feature_status} options={featureStates} rows={featureRows} selected={service.features.filter((row) => row.intent === 'used').map((row) => row.feature_id)} onState={(value) => onFeatureState('used', value)} onToggle={(id) => onToggle(service.service_id, 'features', id, 'used')} onAdd={() => onAddFeature('used')} /><FeatureGroup title="چه قابلیت‌هایی به کارش کمک می‌کند؟ (اختیاری)" status={service.future_feature_status} options={featureStates} rows={featureRows} selected={service.features.filter((row) => row.intent === 'needed').map((row) => row.feature_id)} onState={(value) => onFeatureState('needed', value)} onToggle={(id) => onToggle(service.service_id, 'features', id, 'needed')} onAdd={() => onAddFeature('needed')} /></div> : <Callout icon={<Check size={15} />}>برای این سرویس، تفکیک قابلیت‌ها کاربرد ندارد.</Callout>}<div className="dual-feature-grid purpose-groups"><PurposeGroup title="برای چه کاری استفاده می‌کند؟" rows={purposeRows} selected={service.purposes.filter((row) => row.intent === 'used').map((row) => row.purpose_id)} onToggle={(id) => onToggle(service.service_id, 'purposes', id, 'used')} onAdd={() => onAddPurpose('used')} /><PurposeGroup title="برای چه کار دیگری می‌تواند مفید باشد؟" rows={purposeRows} selected={service.purposes.filter((row) => row.intent === 'needed').map((row) => row.purpose_id)} onToggle={(id) => onToggle(service.service_id, 'purposes', id, 'needed')} onAdd={() => onAddPurpose('needed')} /></div></div>}</article>
+  return <article className="answer-card"><button className="answer-card-heading" onClick={onExpand} aria-expanded={expanded}><ServiceLogo logoUrl={String(serviceMeta?.logo_url ?? '')} fallback={serviceName} className="small-logo" /><strong>{serviceName}</strong><span className={`state-badge ${service.usage_type ? 'completed' : 'draft'}`}>{service.usage_type ? 'پاسخ ثبت شده' : 'پاسخ اختیاری'}</span><ChevronLeft size={16} className={expanded ? 'chevron-down' : ''} /></button>{expanded && <div className="answer-card-content">{featureEnabled ? <div className="dual-feature-grid"><FeatureGroup title="از چه قابلیت‌هایی استفاده می‌کند؟ (اختیاری)" status={service.current_feature_status} options={featureStates} rows={featureRows} selected={service.features.filter((row) => row.intent === 'used').map((row) => row.feature_id)} onState={(value) => onFeatureState('used', value)} onToggle={(id) => onToggle(service.service_id, 'features', id, 'used')} onAdd={() => onAddFeature('used')} /><FeatureGroup title="چه قابلیت‌هایی به کارش کمک می‌کند؟ (اختیاری)" status={service.future_feature_status} options={featureStates} rows={featureRows} selected={service.features.filter((row) => row.intent === 'needed').map((row) => row.feature_id)} onState={(value) => onFeatureState('needed', value)} onToggle={(id) => onToggle(service.service_id, 'features', id, 'needed')} onAdd={() => onAddFeature('needed')} /></div> : <Callout icon={<Check size={15} />}>برای این سرویس، تفکیک قابلیت‌ها کاربرد ندارد.</Callout>}<div className="purpose-groups"><PurposeGroup title="برای چه کارهایی از این هوش مصنوعی استفاده می‌کند؟ (اختیاری)" rows={purposeRows} selected={Array.from(new Set(service.purposes.map((row) => row.purpose_id)))} onToggle={(id) => onToggle(service.service_id, 'purposes', id, 'used')} onAdd={() => onAddPurpose('used')} /></div></div>}</article>
 }
 
 function FeatureGroup({ title, status, options, rows, selected, onState, onToggle, onAdd }: {
@@ -566,11 +569,10 @@ function ReviewService({ service, serviceName, reference }: { service: ServiceDr
   const label = (rows: Array<Record<string, unknown>>, id: string | null, field: string) => String(rows.find((row) => row.id === id)?.[field] ?? '—')
   const usedFeatures = service.features.filter((item) => item.intent === 'used').map((item) => label(reference.features, item.feature_id, 'name_fa'))
   const neededFeatures = service.features.filter((item) => item.intent === 'needed').map((item) => label(reference.features, item.feature_id, 'name_fa'))
-  const usedPurposes = service.purposes.filter((item) => item.intent === 'used').map((item) => label(reference.purposes, item.purpose_id, 'name_fa'))
-  const neededPurposes = service.purposes.filter((item) => item.intent === 'needed').map((item) => label(reference.purposes, item.purpose_id, 'name_fa'))
+  const purposes = Array.from(new Set(service.purposes.map((item) => label(reference.purposes, item.purpose_id, 'name_fa'))))
   const current = label(reference.plans, service.current_plan_id, 'name_fa')
   const requested = label(reference.plans, service.requested_plan_id, 'name_fa')
-  return <article className="review-service"><h4>{serviceName}</h4><div className="review-facts"><ReviewFact label="نحوه استفاده" value={useOptions.find(([key]) => key === service.usage_type)?.[1] ?? '—'} /><ReviewFact label="نیاز برای کار شرکت" value={yesNoUnknown.find(([key]) => key === service.future_need_status)?.[1] ?? '—'} /><ReviewFact label="اشتراک فعلی" value={service.current_plan_status === 'selected_plan' ? current : currentPlanStates.find(([key]) => key === service.current_plan_status)?.[1] ?? '—'} /><ReviewFact label="اشتراک موردنیاز" value={service.requested_plan_status === 'selected_plan' ? requested : requestedPlanStates.find(([key]) => key === service.requested_plan_status)?.[1] ?? '—'} /><ReviewFact label="پرداخت‌کننده فعلی" value={payerOptions.find(([key]) => key === service.current_plan_payer)?.[1] ?? '—'} /><ReviewFact label="درخواست تأمین هزینه شخصی" value={fundingOptions.find(([key]) => key === service.company_funding_request)?.[1] ?? '—'} /></div><p><strong>کارهایی که انجام می‌دهد:</strong> {usedPurposes.join('، ') || '—'}</p><p><strong>کارهای پیشنهادی:</strong> {neededPurposes.join('، ') || '—'}</p><p><strong>قابلیت‌هایی که استفاده می‌کند:</strong> {usedFeatures.join('، ') || '—'}</p><p><strong>قابلیت‌های پیشنهادی:</strong> {neededFeatures.join('، ') || '—'}</p></article>
+  return <article className="review-service"><h4>{serviceName}</h4><div className="review-facts"><ReviewFact label="نحوه استفاده" value={useOptions.find(([key]) => key === service.usage_type)?.[1] ?? '—'} /><ReviewFact label="نیاز برای کار شرکت" value={yesNoUnknown.find(([key]) => key === service.future_need_status)?.[1] ?? '—'} /><ReviewFact label="اشتراک فعلی" value={service.current_plan_status === 'selected_plan' ? current : currentPlanStates.find(([key]) => key === service.current_plan_status)?.[1] ?? '—'} /><ReviewFact label="اشتراک موردنیاز" value={service.requested_plan_status === 'selected_plan' ? requested : requestedPlanStates.find(([key]) => key === service.requested_plan_status)?.[1] ?? '—'} /><ReviewFact label="پرداخت‌کننده فعلی" value={payerOptions.find(([key]) => key === service.current_plan_payer)?.[1] ?? '—'} /><ReviewFact label="درخواست تأمین هزینه شخصی" value={fundingOptions.find(([key]) => key === service.company_funding_request)?.[1] ?? '—'} /></div><p><strong>کارهایی که انجام می‌دهد:</strong> {purposes.join('، ') || '—'}</p><p><strong>قابلیت‌هایی که استفاده می‌کند:</strong> {usedFeatures.join('، ') || '—'}</p><p><strong>قابلیت‌های پیشنهادی:</strong> {neededFeatures.join('، ') || '—'}</p></article>
 }
 
 function ReviewFact({ label, value }: { label: string; value: string }) { return <div><small>{label}</small><strong>{value}</strong></div> }

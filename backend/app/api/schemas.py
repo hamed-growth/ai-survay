@@ -33,7 +33,8 @@ class PurposeAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     purpose_id: UUID
-    intent: Literal["used", "needed"]
+    # Accept legacy backups/clients; ordinary interview saves use a single list.
+    intent: Literal["used", "needed"] = "used"
 
 
 class ServiceAnswer(BaseModel):
@@ -68,6 +69,15 @@ class ServiceAnswer(BaseModel):
     requested_plan_other: str | None = Field(default=None, max_length=120)
     features: list[FeatureAnswer] = Field(default_factory=list, max_length=100)
     purposes: list[PurposeAnswer] = Field(default_factory=list, max_length=100)
+
+    @field_validator("purposes")
+    @classmethod
+    def unify_purposes(cls, values: list[PurposeAnswer]) -> list[PurposeAnswer]:
+        return list(
+            {
+                value.purpose_id: value.model_copy(update={"intent": "used"}) for value in values
+            }.values()
+        )
 
 
 class InterviewSave(BaseModel):
