@@ -101,9 +101,9 @@ test('mocked admin can open dashboard, begin a wizard, and see conditional payer
   expect(verticalOverlap).toBe(0)
   await expect(page.locator('.toast')).toHaveCount(0)
   await page.screenshot({ path: '../docs/screenshots/phase3-wizard-mobile.png', fullPage: true })
-  await expect(page.getByRole('button', { name: /انتخاب سرویس.*ناقص/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /قابلیت و کاربرد.*ناقص/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /استفاده و اشتراک.*ناقص/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /انتخاب سرویس.*اختیاری \/ بدون پاسخ/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /قابلیت و کاربرد.*اختیاری \/ بدون پاسخ/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /استفاده و اشتراک.*اختیاری \/ بدون پاسخ/ })).toBeVisible()
 
   await page.getByRole('button', { name: /انتخاب سرویس/ }).click()
   await expect(page.getByRole('heading', { name: 'سرویس‌های هوش مصنوعی' })).toBeVisible()
@@ -287,6 +287,25 @@ test('wizard quick-add creates and immediately selects all inline master data ty
   await expect(createdPurpose.nth(0)).toBeChecked()
   await expect(createdPurpose.nth(1)).not.toBeChecked()
   expect(state.createdMasterResources).toEqual(['departments', 'job-titles', 'services', 'features', 'purposes'])
+})
+
+test('optional survey can finalize with only a name and a selected service', async ({ page }) => {
+  const state = await installCrudMocks(page)
+  await loginAsAdmin(page)
+  await page.getByRole('link', { name: 'کارکنان و مصاحبه‌ها' }).click()
+  await page.getByRole('link', { name: 'مصاحبه جدید' }).click()
+  await page.getByLabel('نام و نام خانوادگی').fill('کارمند پاسخ اختیاری')
+  await page.getByRole('button', { name: /انتخاب سرویس/ }).click()
+  await page.getByRole('button', { name: /سرویس آزمایشی/ }).click()
+  await page.getByRole('button', { name: /بازبینی/ }).click()
+  expect(state.saveRequests).toBe(0)
+  const saveRequest = page.waitForRequest((request) => request.method() === 'PUT' && request.url().endsWith('/interview'))
+  await page.getByRole('button', { name: 'ثبت نهایی مصاحبه' }).click()
+  await expect.poll(() => state.interview?.status).toBe('completed')
+  expect(state.interview?.confirmed_no_ai_need).toBe(false)
+  const answers = (await saveRequest).postDataJSON().services as Array<Record<string, unknown>>
+  expect(answers[0].usage_type).toBeNull()
+  expect(answers[0].future_need_status).toBeNull()
 })
 
 test('mocked employee CRUD edits a completed interview, recreates it, and confirms deletion', async ({ page }) => {

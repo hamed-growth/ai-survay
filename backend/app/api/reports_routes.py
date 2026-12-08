@@ -366,7 +366,9 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
                     row["department"].get("name"),
                     row["job_title"].get("name"),
                     interview.get("status", "بدون مصاحبه"),
-                    "عدم استفاده/نیاز ثبت‌نشده",
+                    "عدم استفاده و نیاز تأییدشده"
+                    if interview.get("confirmed_no_ai_need")
+                    else "بدون پاسخ درباره سرویس‌ها",
                     "",
                     "",
                     "",
@@ -390,7 +392,7 @@ def build_excel(snapshot: dict[str, list[dict[str, Any]]]) -> BytesIO:
                     service_name,
                     "عدم استفاده فعلی"
                     if answer.get("usage_type") == "not_using"
-                    else "استفاده فعلی",
+                    else "استفاده فعلی" if answer.get("usage_type") else "بدون پاسخ",
                     usage_names.get(answer.get("usage_type"), "نامشخص"),
                 ],
             )

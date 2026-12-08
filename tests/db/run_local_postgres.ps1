@@ -62,6 +62,7 @@ grant execute on function auth.uid() to authenticated;
         $foundationMigration,
         $foundationMigration,
         (Join-Path $repoRoot 'supabase\migrations\202612070002_domain_schema.sql'),
+        (Join-Path $repoRoot 'supabase\migrations\202612080001_optional_interview_answers.sql'),
         (Join-Path $repoRoot 'supabase\seed.sql')
     )
     $schemaArgs = [System.Collections.Generic.List[string]]::new()

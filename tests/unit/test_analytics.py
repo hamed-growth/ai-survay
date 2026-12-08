@@ -216,3 +216,17 @@ def test_cost_estimates_count_only_new_and_upgrade_requests() -> None:
     assert len(estimates) == 2
     assert sum(item["estimated_monthly"] for item in estimates.values()) == 30
     assert sum(item["estimated_annual"] for item in estimates.values()) == 360
+
+
+def test_skipped_usage_is_neither_a_current_user_nor_confirmed_non_user() -> None:
+    snapshot = {
+        "employees": [{"id": EMPLOYEE_1}],
+        "interviews": [{"id": INTERVIEW_1, "employee_id": EMPLOYEE_1, "status": "completed"}],
+        "interview_ai_services": [{"id": "answer-optional", "interview_id": INTERVIEW_1,
+                                    "service_id": SERVICE_ID, "usage_type": None}],
+    }
+    report = analyze_workspace(snapshot)
+    assert report["kpis"]["current_users"] == 0
+    assert report["kpis"]["non_user_employees"] == 0
+    assert report["kpis"]["future_need_services"] == 0
+    assert report["kpis"]["purchase_or_upgrade_requests"] == 0

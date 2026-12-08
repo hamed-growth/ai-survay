@@ -1,0 +1,15 @@
+begin;
+select plan(3);
+insert into auth.users (id, email) values ('90000000-0000-0000-0000-000000000088', 'optional@example.test');
+insert into public.admin_users (user_id) values ('90000000-0000-0000-0000-000000000088');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '90000000-0000-0000-0000-000000000088', true);
+select set_config('test.employee_id', public.create_employee_with_interview('کارمند فرضی اختیاری', null, null)->>'id', true);
+select public.save_interview(current_setting('test.employee_id')::uuid, 1, '{"full_name":"کارمند فرضی اختیاری"}', false, 'completed', '[]');
+select is((select status from public.interviews where employee_id=current_setting('test.employee_id')::uuid), 'completed', 'name-only interview can be finalized without asserting no use');
+select public.save_interview(current_setting('test.employee_id')::uuid, 2, '{"full_name":"کارمند فرضی اختیاری"}', false, 'completed', jsonb_build_array(jsonb_build_object('service_id', (select id from public.ai_services where slug='chatgpt'))));
+select ok((select usage_type is null and future_need_status is null from public.interview_ai_services where interview_id=(select id from public.interviews where employee_id=current_setting('test.employee_id')::uuid)), 'skipped service answers remain null');
+select public.save_interview(current_setting('test.employee_id')::uuid, 3, '{"full_name":"کارمند فرضی اختیاری"}', false, 'completed', jsonb_build_array(jsonb_build_object('service_id', (select id from public.ai_services where slug='chatgpt'), 'usage_type','work_only','future_need_status','needed')));
+select is((select status from public.interviews where employee_id=current_setting('test.employee_id')::uuid), 'completed', 'usage and need can be saved without purposes features subscriptions or payer');
+select * from finish();
+rollback;

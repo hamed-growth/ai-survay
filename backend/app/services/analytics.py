@@ -197,7 +197,7 @@ def analyze_workspace(
             service_names[service_id] = _label(service)
             if answer.get("usage_type"):
                 usage_counts[answer["usage_type"]] += 1
-            if answer.get("usage_type") != "not_using":
+            if answer.get("usage_type") and answer["usage_type"] != "not_using":
                 service_users[service_id].add(employee_id)
                 current_users.add(employee_id)
                 used_any = True
@@ -248,7 +248,12 @@ def analyze_workspace(
                 key = (service_id, str(feature_answer.get("feature_id")))
                 feature_users[key].add(employee_id)
                 feature_names[key] = _label(feature)
-        if not used_any:
+        if not used_any and (
+            interview.get("confirmed_no_ai_need")
+            or (person["answers"] and all(
+                answer.get("usage_type") == "not_using" for answer in person["answers"]
+            ))
+        ):
             non_user_employees.add(employee_id)
 
     purchase_rows: list[dict[str, Any]] = []
