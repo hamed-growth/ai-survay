@@ -46,7 +46,7 @@
 | Vercel CLI local Build | BLOCKED | CLI 68.7.0 اجرا شد؛ `vercel build --debug` پس از تنظیم Global Config محلی با `project_settings_required` خارج شد. برای دریافت تنظیمات باید مالک `vercel link` و `vercel pull` کند؛ `.vercel/output` ساخته نشد. |
 | Vercel CLI `dev --local` | BLOCKED (Windows) | CLI 68.7.0 و حالت محلی بدون اتصال حساب اجرا شدند؛ پیش از شروع Function، ساخت cache به‌علت `EPERM` در ایجاد symbolic link متوقف شد. این اجرا routing روی Runtime Vercel را تأیید نکرد. مستند رسمی می‌گوید `--local` برای اجرای بدون Project link است و FastAPI در `server.py` با `app` ورودی معتبر است: [vercel dev](https://vercel.com/docs/cli/dev)، [FastAPI on Vercel](https://vercel.com/docs/frameworks/backend/fastapi). |
 | Vercel Preview/Production Deploy | NOT RUN | Deploy فرمان جداگانه است و حساب/Project مالک وصل نیست؛ هیچ Deployment خارجی ساخته نشد. |
-| GitHub Actions | NOT RUN | workflow شامل Lint، Type Check، Build، تست Backend و ممیزی npm/Python است؛ Remote/Repository هنوز ساخته نشده است |
+| GitHub Actions | NOT RUN | workflow شامل Lint، Type Check، Build، تست Backend و ممیزی npm/Python است؛ Repository خالی است و کد هنوز push نشده است. |
 | ریزآزمون تحلیل و Excel مصنوعی | PASS (محدود) | `tests/performance/benchmark_analytics.py`: ۵٬۰۰۰ کارمند، ۵٬۰۰۰ مصاحبه و ۱۰٬۰۰۰ پاسخ سرویس؛ تحلیل در ۷ اجرا median=53.55 ms و P95=75.37 ms داشت؛ سه Excel کامل median=10.99 s و P95=11.34 s با حجم 1,074,184 bytes تولید کردند. فقط پردازش درون‌پردازه سنجیده شد. |
 | API/load و cold start | NOT RUN | تست بار HTTP، تأخیر Supabase، رفتار Function روی Vercel و زمان cold start در دسترس نبود؛ ریزآزمون محلی نماینده آن‌ها نیست. |
 
@@ -107,6 +107,6 @@
 ## تست‌های نیازمند حساب مالک
 
 1. تأیید کنید داده‌های موجود در پروژهٔ Supabase آزمایشی همگی ساختگی‌اند؛ سپس CRUD و Wizard با رکورد آزمایشی مجزا بررسی می‌شود.
-2. Repository خصوصی GitHub را ایجاد کنید، به Vercel وصل کنید، Environment Variables را تنظیم و Preview/route را بررسی کنید.
+2. Repository GitHub را Private کنید، کد را push کنید، به Vercel وصل کنید، Environment Variables را تنظیم و Preview/route را بررسی کنید.
 
 راهنمای مرحله‌به‌مرحله در [DEPLOYMENT.md](DEPLOYMENT.md) است.

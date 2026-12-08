@@ -102,31 +102,31 @@ vercel dev --local --listen 4174
 
 ## 3. قرار دادن مخزن روی GitHub
 
-مخزن محلی آماده است، اما Remote GitHub هنوز وجود ندارد. اتصال GitHub در دسترس، سه Repository خصوصی موجود را فهرست می‌کند؛ هیچ‌کدام مربوط به این پروژه نیست و ابزار اتصال امکان ساخت Repository ندارد. نشست مرورگر نیز در صفحه ورود GitHub قرار گرفت. برای ساخت مقصد از حساب خودتان:
+Repository خالی `hamed-growth/ai-survay` ساخته شده و Remote محلی `origin` به آن وصل است؛ GitHub فعلاً آن را **Public** نشان می‌دهد. پیش از Push، از Settings → General → Danger Zone دیدپذیری Repository را به **Private** تغییر دهید. این محیط فقط اجازه خواندن `.git` را دارد، پس commit و Push نهایی را در PowerShell خودتان انجام دهید.
 
-1. در GitHub یک Repository **Private** بسازید؛ گزینه Initialize with README را انتخاب نکنید چون پروژه محلی از قبل Git دارد.
-2. تغییرات جاری را در ریشه پروژه مرور و commit کنید. در این محیط فایل‌های `.git` فقط خواندنی بودند، بنابراین تغییرات Phase 0–7 هنوز commit نشده‌اند:
+1. در PowerShell، از پوشه ریشه پروژه، تغییرات را مرور کنید. فایل `.env` در `.gitignore` است و در Git track نشده است:
 
    ```powershell
    git status --short
-   git add -A
-   git commit -m "feat: complete local AI needs survey phases"
+   git check-ignore .env
+   git ls-files -- .env
    ```
 
-3. نشانی Repository خود را جایگزین کنید:
+   دستور آخر نباید `.env` چاپ کند.
+
+2. پس از تأیید Private بودن مخزن، تغییرات محلی را commit و Push کنید. شاخه فعلی `main` و Remote `origin` از قبل تنظیم شده‌اند:
 
    ```powershell
-   git remote add origin https://github.com/USERNAME/REPOSITORY.git
-   git branch -M main
+   git add -A
+   git commit -m "feat: prepare AI needs survey deployment"
    git push -u origin main
    ```
-
-4. اگر GitHub درخواست مجوز ورود کرد، خودتان از روش امن Git Credential Manager یا مرورگر استفاده کنید. هیچ رمز، توکن یا کلید را در فایل، فرمان قابل ذخیره یا چت قرار ندهید.
-5. پس از Push، زبانه Actions را باز کنید و نتیجه workflow مربوط به Lint، Type Check، Build و تست‌های Backend را ببینید.
+3. اگر GitHub درخواست مجوز ورود کرد، از روش امن Git Credential Manager یا مرورگر استفاده کنید. هیچ رمز، توکن یا کلیدی را در فایل، فرمان قابل ذخیره یا چت قرار ندهید.
+4. پس از Push، زبانه Actions را باز کنید و نتیجه workflow مربوط به Lint، Type Check، Build و تست‌های Backend را ببینید.
 
 ## 4. اتصال Repository به Vercel
 
-1. در داشبورد Vercel گزینه افزودن پروژه از GitHub را انتخاب و Repository خصوصی همین پروژه را وصل کنید. اگر GitHub در دسترس نبود، ابتدا مرحله قبل را کامل کنید.
+1. پس از Push، در داشبورد Vercel گزینه افزودن پروژه از GitHub را انتخاب و Repository خصوصی همین پروژه را وصل کنید.
 2. Root Directory را ریشه مخزن بگذارید. فایل `vercel.json`، `server.py` و `pyproject.toml` برای FastAPI آماده‌اند؛ `build.py` پیش از بسته‌بندی Backend، Frontend را می‌سازد.
 3. در Settings → Environment Variables این مقدارها را اضافه کنید:
 
